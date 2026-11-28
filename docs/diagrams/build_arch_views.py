@@ -768,7 +768,7 @@ tv.append(label(16, 652, "These need ISSM decisions before the analyst tools fea
 TQS = [("tq1", "Open the API address", "api.<lab-domain> (general-user LLM path)",
         "May we open a second address to the lab network, with only the model paths (for general users) reachable? The gateway's admin paths stay blocked.", "R19"),
        ("tq2", "Software on analyst PCs", "labmetrics, Python wheels, VS Code extension",
-        "Does each analyst have to make a request for labmetrics, the Python packages, and the VS Code extension? Who installs them? All of it is scanned before transfer.", "R4"),
+        "Does each analyst have to make a request for labmetrics, the Python packages, and the VS Code extension? Who installs them?", "R4"),
        ("tq3", "Keys on workstations", "One personal key per analyst",
         "Is a personal key kept in an environment variable acceptable, or does analyst access need to wait for Keycloak (single sign-on, a later phase)?", "R28 KC7"),
        ("tq4", "Who gets access", "Which analysts, training, and approval?",
