@@ -32,9 +32,12 @@ U = [
  ("C1", P2, "https://pypi.org/project/jupyter-ai/2.31.7/", f"{GH}/jupyterlab/jupyter-ai", ""),
  ("C2", P2, "https://pypi.org/project/langchain-openai/0.3.35/ ; https://pypi.org/project/langchain/0.3.30/ ; https://pypi.org/project/langchain-core/0.3.86/", f"{GH}/langchain-ai/langchain", ""),
  ("C3", P2, "https://pypi.org/project/openai/2.48.0/", f"{GH}/openai/openai-python", ""),
- ("C4", P2, "https://pypi.org/ (each wheel's URL is listed in clients/RESOLVED.txt at pull time)", "https://pypi.org", ""),
+ ("C4", P2, "https://pypi.org/ (each wheel's URL is listed in analyst-tools-clients/RESOLVED.txt at pull time)", "https://pypi.org", ""),
  ("C5", P2, "https://open-vsx.org/api/Continue/continue/win32-x64/2.1.0 ; https://open-vsx.org/api/Continue/continue/linux-x64/2.1.0", "https://open-vsx.org/extension/Continue/continue", ""),
  ("C6", P2, "Already in the lab", "https://www.mathworks.com/products/matlab.html", ""),
+ ("C7", P2, "Built from this repository", "", ""),
+ ("C8", P2, "Already in the lab", "https://www.microsoft.com/microsoft-365/excel", ""),
+ ("C9", P2, "Already in the lab", "https://learn.microsoft.com/powershell/", ""),
  ("M9", GR, "https://huggingface.co/ibm-granite/granite-embedding-reranker-english-r2", "https://huggingface.co/ibm-granite/granite-embedding-reranker-english-r2", "Better document search."),
 ]
 EXTRA = [  # items not in doc 12 rows

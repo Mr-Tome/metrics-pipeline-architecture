@@ -8,7 +8,7 @@
 source "$(dirname "$0")/lib.sh"
 require curl jq python3
 
-out="${BUNDLE_DIR}/clients"
+out="${BUNDLE_DIR}/analyst-tools-clients"
 mkdir -p "${out}"
 
 declare -A platforms=(
@@ -49,5 +49,5 @@ for target in linux-x64 win32-x64; do
     echo "vscode: Continue.continue ${ver} ${target}" >> "${out}/RESOLVED.txt"
 done
 
-manifest clients "see clients/SUPPORT.txt and clients/RESOLVED.txt"
+manifest analyst-tools-clients "see analyst-tools-clients/SUPPORT.txt and analyst-tools-clients/RESOLVED.txt"
 log "client tools ready in ${out}"

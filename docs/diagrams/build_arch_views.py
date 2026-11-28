@@ -523,10 +523,12 @@ del_svg = "\n".join(dv)
 DINFO = {}
 
 
-def dnode(key, x, y, w, title, sub, p, rows, h=50, sev="", dash="none"):
-    DINFO[key] = dict(title=title, rows=rows)
+def dnode(key, x, y, w, title, sub, p, rows, h=50, sev="", dash="none", refs=""):
+    # refs: register codes (R, KC, L, ...) kept as hidden text, so the project can cross-reference them
+    # without showing codes the reader has no access to
+    DINFO[key] = dict(title=title, rows=rows, refs=refs)
     return node(key, x, y, w, h, title, sub, sev, attr="data-did", cls="vi", dash=dash).replace(
-        f'data-p="{sev}"', f'data-p="{p}"', 1)
+        f'data-p="{sev}"', f'data-p="{p}"' + (f' data-refs="{refs}"' if refs else ""), 1)
 
 
 def dfilt(key, x, w, title, sub):
@@ -667,84 +669,92 @@ dchat_svg = "\n".join(cv)
 
 # ---------- 3d. Deployment view: analyst tools (phase 2, goes in metrics_architecture.html) ----------
 DASH = '<path d="{}" fill="none" stroke="var(--edge)" stroke-width="1.6" stroke-dasharray="5 4"/>'
-tv = ['<svg id="dtools" viewBox="0 0 1240 732" role="img" aria-label="Deployment view, analyst tools: analysts reach the same SI service from their own tools through a second address">', defs("tva", "tvx")]
-tv.append(dfilt("path", 16, 296, "Analyst's request path", "Tool to the model and back"))
-tv.append(dfilt("key", 320, 296, "Keys and logging", "Who is asking, and the record"))
-tv.append(dfilt("new", 624, 296, "New in this phase", "Everything else is the chat feature"))
-tv.append(dfilt("ask", 928, 296, "Decisions for the ISSM", "Needed before this bundle is built"))
+tv = ['<svg id="dtools" viewBox="0 0 1240 732" role="img" aria-label="Deployment view, analyst tools: analysts will access the SI service from their own tools through a second address">', defs("tva", "tvx")]
+tv.append(dfilt("path", 16, 396, "Analyst tools path", "Text to the tool, to the model, then text back"))
+tv.append(dfilt("key", 422, 396, "Keys and logging", "Authorization and authentication"))
+tv.append(dfilt("new", 828, 396, "New for Analyst tools", "Everything else is from the Chat feature"))
 tv.append(izone(16, 84, 436, 540, "Lab (existing)", "in", None, "9 6"))
 tv.append(izone(464, 84, 760, 540, "Our rack (3221A, next to ACE 15)", "pf", "pf-f"))
 tv.append(izone(680, 124, 530, 396, "Cluster (RKE2)", "k8", "k8-f"))
 tv.append(izone(694, 156, 250, 352, "svc01-03", "k8", None, "6 4"))
 tv.append(izone(958, 156, 240, 352, "gpu01", "si", "si-f"))
-tv.append(izone(24, 118, 212, 260, "Analyst workstations", "wb", "wb-f"))
-# analyst side
-tv.append(dnode("t_jup", 34, 150, 192, "Jupyter", "Jupyter AI chat and %%ai", "path new", [
-    ["What it is", "Jupyter AI adds an SI chat sidebar to JupyterLab 4, and a %%ai cell command that works in any notebook."],
-    ["Setup", "Installed from the bundle's clients/ folder with pip, with no internet. Anaconda users install into their own environment so their existing packages are not replaced."],
-    ["Settings", "Base URL https://api.<lab-domain>/v1, model gpt-oss-120b, and the analyst's own key."]], h=48))
-tv.append(dnode("t_vsc", 34, 206, 192, "VS Code", "Continue extension", "path new", [
-    ["What it is", "The Continue extension gives VS Code an SI chat panel and code help."],
-    ["Setup", "Installed from the .vsix file in the bundle's clients/ folder. Telemetry is turned off in its settings."]], h=48))
-tv.append(dnode("t_mat", 34, 262, 192, "MATLAB", "webwrite, no toolbox", "path new", [
-    ["What it is", "MATLAB calls SI with webwrite, which MATLAB already has. Nothing is installed."],
-    ["Lab IT", "MATLAB may make HTTPS calls to an internal service (L4)."],
-    ["Example", "In the software delivery doc, section 5."]], h=48))
-tv.append(dnode("t_py", 34, 318, 192, "Python scripts", "OpenAI client library", "path new", [
-    ["What it is", "Any Python script can call SI with the openai package, pointed at the lab address instead of the internet."],
-    ["Python versions", "Packages in the bundle cover Python 3.9 to 3.15 on Windows and Linux (L3)."]], h=48))
-tv.append(flow("M128,378 V396", marker="tva"))
-tv.append(dnode("t_net", 30, 396, 196, "Lab network", "Same links as the chat page", "path", [
-    ["What it is", "The lab's existing network. Requests from the tools use the same desk ports and uplink as the chat page."]]))
-tv.append(flow("M128,446 V460", marker="tva"))
-tv.append(dnode("t_core", 30, 460, 196, "C9500X-28C8D", "Lab core (3 ports for us)", "path", [
-    ["What it is", "The lab's core switch. No new ports or links for this phase."]], h=64))
-tv.append(dnode("t_dns", 242, 132, 196, "DNS name", "api.<lab-domain>", "ask new", [
-    ["What it is", "A second name for the tools to use. It points at the same three service nodes as the chat name."],
-    ["Question", "What should the name be?"]], dash="6 4"))
-tv.append(dnode("t_ca", 242, 194, 196, "Lab CA", "Signs the API certificate", "new", [
-    ["What it is", "The same lab CA as the chat feature, signing one more certificate for the API name."]], dash="6 4"))
-tv.append(dnode("t_pcs", 242, 256, 196, "Software on analyst PCs", "Who installs it, and how", "ask new", [
-    ["What it is", "The Python packages and the VS Code extension go on analysts' own machines. That is the first time this project puts anything on a desk."],
-    ["Size", "100 or more Python packages per platform, plus one extension."],
-    ["Scanning", "Container images are scanned today. The packages and extension would be scanned before transfer too (R4)."],
-    ["Question", "Who installs them: the analysts, or Lab IT?"]], dash="6 4"))
-tv.append(dnode("t_key", 242, 318, 196, "Personal key", "One per analyst", "key ask new", [
-    ["What it is", "Each analyst gets their own key (KC7), made by an admin with deploy.sh user-key. The tool sends it with every request."],
-    ["Where it lives", "In an environment variable or the tool's secret setting, never in a notebook or script that gets shared (R28)."],
-    ["If it leaks", "An admin revokes it and the next request is refused. Every request made with it is in the gateway's log."]], dash="6 4"))
-tv.append(DASH.format("M242,281 H236"))
-tv.append(DASH.format("M242,343 H236"))
-tv.append(flow("M226,479 H480", marker="tva"))
-tv.append(label(350, 471, "same 2 x 100G links", "middle"))
-tv.append(label(30, 600, "Dashed boxes are assumed to exist or are still open."))
+tv.append(izone(24, 118, 420, 232, "Analyst workstations", "wb", "wb-f"))
+tv.append(izone(32, 148, 404, 194, "Each tool connects through the labmetrics library", "wb", None, "6 4"))
+# analyst side: every connector is part of labmetrics, the same library that loads lab data later (Dataflow view)
+LM = ["labmetrics library", "labmetrics is a first-party library that we deliver. The same library will load data in the full metrics pipeline (see the Dataflow view). For analysts, it connects their tools to SI: it reads the configured address, then makes the API call."]
+tv.append(dnode("t_py", 40, 182, 192, "Python", "labmetrics, using openai", "path new", [
+    ["What it is", "Python scripts (or notebooks) call SI with labmetrics.si. It is built on the openai package (OpenAI's Python client, which talks to any compatible server) and points at the lab's API address. Nothing goes to OpenAI."],
+    LM,
+    ["Python versions", "Python 3.9 to 3.15 on Windows and Linux. On 3.15, only the OpenAI client is available for now, because some of Jupyter AI's packages have no 3.15 builds yet."]], h=46, refs="L3"))
+tv.append(dnode("t_mat", 240, 182, 188, "MATLAB", "labmetrics, using webwrite", "path new", [
+    ["What it is", "MATLAB scripts call SI with labmetrics.si. labmetrics for MATLAB is a few .m functions around webwrite, which MATLAB already has. No toolbox is needed."],
+    LM,
+    ["Example", "An example script can be provided."]], h=46, refs="L4"))
+tv.append(dnode("t_xl", 40, 234, 192, "Excel (candidate)", "Power Query or VBA", "path new", [
+    ["What it is", "labmetrics for Excel: a Power Query function or a VBA module that sends a prompt to SI and puts the answer in a cell."],
+    LM,
+    ["Status", "Many of the workbooks analysts use come from post-processed files, and those are not modified. Excel is considered because the effort is low, but its use may also be low. To discuss with JAT."],
+    ["Question", "Lab IT can turn off VBA macros through Office policy. Are macros allowed on lab workstations, or only Power Query?"]], h=46, dash="6 4"))
+tv.append(dnode("t_ps", 240, 234, 188, "PowerShell (candidate)", "Invoke-RestMethod", "path new", [
+    ["What it is", "labmetrics for PowerShell: a script module around Invoke-RestMethod, which is built into Windows. Useful for batch jobs, such as summarizing a folder of test reports."],
+    LM,
+    ["Status", "Candidate. Will add if analysts ask for it."],
+    ["Question", "Windows can be set to run only PowerShell scripts signed by a trusted publisher. Does the lab do this, and if so, would our module need a lab code-signing certificate?"]], h=46, dash="6 4"))
+tv.append(dnode("t_jup", 40, 286, 192, "Jupyter", "Jupyter AI, connected to SI", "path new", [
+    ["What it is", "Jupyter AI adds an SI chat sidebar to JupyterLab 4, and a %%ai cell command that works in any notebook. It has its own connection code, separate from labmetrics.si."],
+    ["labmetrics library", "Jupyter AI is a third-party extension, not our code. labmetrics provides its settings (address, model, key), so analysts don't need custom connectors."],
+    ["Setup", "Installed with pip from the bundle's analyst-tools-clients directory, with no internet. Anaconda users install into their own environment, so their existing packages are not replaced."]], h=46))
+tv.append(dnode("t_vsc", 240, 286, 188, "VS Code", "labmetrics, using Continue", "path new", [
+    ["What it is", "The Continue extension gives VS Code an SI chat panel for code help."],
+    ["labmetrics library", "Continue is a third-party extension. labmetrics provides the settings Continue needs to connect to SI."],
+    ["Setup", "Continue is installed from a .vsix file in the bundle's analyst-tools-clients directory. Its telemetry is turned off: it would send usage data to Continue's own servers, which the lab can't reach. Response times come from the gateway's log instead."]], h=46))
+tv.append(flow("M340,350 V366", marker="tva"))
+tv.append(dnode("t_net", 242, 366, 196, "Lab network", "", "path", [
+    ["What it is", "This is the Users Workstation connected to the lab's network."]]))
+tv.append(flow("M340,416 V461", marker="tva"))
+tv.append(dnode("t_core", 242, 461, 196, "C9500X-28C8D", "Lab core (3 ports for SI)", "path", [
+    ["What it is", "The lab's core switch. No new ports or uplinks for this phase."]], h=64))
+tv.append(flow("M438,493 H480", marker="tva"))
+tv.append(label(340, 544, "same 2 x 100G links to sw01", "middle"))
+tv.append(dnode("t_pcs", 30, 366, 196, "Software on analyst PCs", "Who accepts install requests?", "ask new", [
+    ["What it is", "The labmetrics library, the Python packages, and the VS Code extension, installed on analysts' own machines."],
+    ["Size", "labmetrics, 100 or more Python packages per platform (mostly what Jupyter AI depends on), and one VS Code extension. Excel and PowerShell would only add labmetrics files."],
+    ["Question", "Who is the POC that we send these requests to?"]], dash="6 4", refs="R4 L6"))
+tv.append(dnode("t_key", 30, 422, 196, "Personal key", "One key per analyst", "key ask new", [
+    ["What the key is", "Each analyst gets their own key, created by an admin. labmetrics sends it with every request."],
+    ["Where the key is", "In an environment variable that labmetrics is configured to read. The key is never in a notebook or script that gets shared."],
+    ["If the key leaks", "An admin revokes the key, and every request that uses it after that is refused. Every request made with the key is in the gateway (LiteLLM) log, which is kept in PostgreSQL."]], dash="6 4", refs="KC7 R28"))
+tv.append(dnode("t_dns", 30, 478, 196, "DNS name", "api.<lab-domain>", "ask new", [
+    ["What it is", "The chat feature already has a name. This is a second name, for the analyst tools. It points at the same three service nodes (svc01-03) as the chat name."],
+    ["Question", "What should the name be? api.<lab-domain> is a placeholder."]], dash="6 4"))
+tv.append(dnode("t_ca", 30, 534, 196, "Lab CA", "Signs the API certificate", "new", [
+    ["What it is", "The same lab CA as the chat feature. It needs to sign one more certificate, for the API name."]], dash="6 4"))
+tv.append(DASH.format("M128,350 V366"))
+tv.append(label(30, 600, "Dashed boxes are candidates, assumed to exist, or still need discussion."))
 # rack
-tv.append(dnode("t_clients", 480, 150, 180, "clients/ folder", "In the signed bundle", "new", [
-    ["What it is", "The Python packages (wheels) and the VS Code extension, pulled on the build workstation and carried in the same signed bundle as everything else."],
-    ["Today", "Left out of the phase 1 bundle. It is added only when this phase is approved (WITH_CLIENTS=1)."]]))
-tv.append(DASH.format("M480,175 H458 V281 H438"))
-tv.append(label(470, 236, "carried to"))
+tv.append(dnode("t_clients", 480, 150, 180, "analyst-tools-clients/", "In a signed bundle", "new", [
+    ["What it is", "The labmetrics library for each tool, the third-party Python packages (wheels), and the VS Code extension. They are pulled onto a build workstation, transferred to approved media, and given to the lab's POC."],
+    ["Status", "Not included on any transfer media until approved."]], refs="R4"))
+tv.append(DASH.format("M480,175 H458 V358 H234 V391 H226"))
+tv.append(label(470, 236, "transferred to"))
 tv.append(label(470, 252, "analyst PCs"))
-tv.append(dnode("t_sw", 480, 454, 180, "sw01 data switch", "No change", "path", [
-    ["What it is", "Our rack's data switch. The tools' requests come in on the same bonded links as the chat page."]]))
+tv.append(dnode("t_sw", 480, 454, 180, "sw01 data switch", "Nexus N93180YC-FX3", "path", [
+    ["What it is", "See the Chat feature view for details."]]))
 tv.append(flow("M570,454 V213 H706", marker="tva"))
 # cluster
 tv.append(dnode("t_fd", 706, 188, 226, "Ingress (Traefik)", "chat and api addresses, HTTPS 443", "path new", [
-    ["What it is", "The same ingress controller. It answers a second name, api.<lab-domain>, for the tools."],
-    ["Control", "Only the model paths are open on the API address. The gateway's admin page and admin API stay blocked (R19)."],
-    ["How", "deploy.sh apps --api-host. The phase 1 install leaves it out, so there is no API address today."]]))
-tv.append(dnode("t_gw", 706, 252, 226, "Gateway (LiteLLM)", "Checks the key, logs the request", "path key new", [
-    ["What it is", "The same gateway the chat page uses. Every request from a tool must carry a personal key."],
-    ["Control", "Each key can have its own limits and can be revoked at any time. The model has no other way in."]]))
-tv.append(dnode("t_db", 706, 316, 226, "Database (PostgreSQL)", "Every request, by key", "key", [
-    ["What it is", "The same PostgreSQL. The gateway records each request against the analyst's key, so every call can be traced to a person."]]))
-tv.append(dnode("t_chat", 706, 380, 226, "Chat page (Open WebUI)", "No change", "", [
-    ["What it is", "The chat feature keeps working as before. Analysts can use either one."]], dash="6 4"))
+    ["What it is", "The same ingress controller. It needs to answer a second name, api.<lab-domain>, for the tools."],
+    ["Control", "Only the model paths are open on the API address. The gateway's admin page and admin API are not."]], refs="R19"))
+tv.append(dnode("t_gw", 706, 252, 226, "Gateway (LiteLLM)", "Checks the key and logs the request", "path key new", [
+    ["What it is", "The same gateway the chat page uses. Every request from a tool requires the analyst's valid personal key."],
+    ["Control", "Each key can have its own limits and can be revoked at any time."]]))
+tv.append(dnode("t_db", 706, 316, 226, "Database (PostgreSQL)", "Every request stored by key", "key", [
+    ["What it is", "The gateway records each request against the analyst's key in PostgreSQL, so every call can be traced to a person."]]))
 tv.append(flow("M819,238 V252", marker="tva"))
 tv.append(flow("M819,302 V316", marker="tva"))
-tv.append(dnode("t_llm", 970, 188, 216, "Language model (vLLM)", "Same gpt-oss-120b copies", "path", [
-    ["What it is", "The same three copies of gpt-oss-120b serve the chat page and the tools."],
-    ["Load", "Tools can send longer and more frequent requests than people typing. The per-key limits keep one script from slowing everyone else down."]]))
+tv.append(dnode("t_llm", 970, 188, 216, "Language model (vLLM)", "Same copies as the Chat feature", "path", [
+    ["What it is", "vLLM serving gpt-oss-120b. Three copies share the load, which keeps the chat available and response times low. During an update, two copies keep serving."],
+    ["Load", "Tools can send longer and more frequent requests than people typing. Each key can be given a limit on requests or tokens per minute, so one analyst or script can't slow everyone else down. No limits are set by default, so the values still need to be chosen."]]))
 tv.append(dnode("t_stt", 970, 252, 216, "Speech-to-text", "Same Whisper", "", [
     ["What it is", "Tools can send audio files through the same gateway address."]]))
 tv.append(dnode("t_emb", 970, 316, 216, "Embeddings", "Same model", "", [
@@ -753,19 +763,18 @@ tv.append(flow("M932,277 H950 V213 H970", marker="tva"))
 tv.append(flow("M950,277 H970", marker="tva"))
 tv.append(flow("M950,277 V341 H970", marker="tva"))
 tv.append(label(972, 400, "4 x RTX PRO 6000"))
-tv.append(label(972, 416, "No new hardware"))
 # decisions for the ISSM
-tv.append(label(16, 652, "These need ISSM decisions before the analyst tools bundle is built."))
-TQS = [("tq1", "Open the API address", "api.<lab-domain>, model paths only",
-        "May we open a second address to the lab network, with only the model paths reachable and the gateway's admin paths blocked (R19)?"),
-       ("tq2", "Software on analyst PCs", "Python packages and one extension",
-        "May analysts install the Python packages and the VS Code extension from the bundle, after they are scanned (R4)? Who installs them?"),
+tv.append(label(16, 652, "These need ISSM decisions before the analyst tools feature can be used."))
+TQS = [("tq1", "Open the API address", "api.<lab-domain> (general-user LLM path)",
+        "May we open a second address to the lab network, with only the model paths (for general users) reachable? The gateway's admin paths stay blocked.", "R19"),
+       ("tq2", "Software on analyst PCs", "labmetrics, Python wheels, VS Code extension",
+        "Does each analyst have to make a request for labmetrics, the Python packages, and the VS Code extension? Who installs them? All of it is scanned before transfer.", "R4"),
        ("tq3", "Keys on workstations", "One personal key per analyst",
-        "Is a personal key kept in an environment variable acceptable (R28), or must analyst access wait for single sign-on?"),
-       ("tq4", "Who gets access", "Which analysts, approved by whom",
-        "Which analysts or groups get a key, who approves each one, and how often are keys reviewed?")]
-for i, (k, ti, su, ask) in enumerate(TQS):
-    tv.append(dnode(k, 16 + i * 304, 664, 296, ti, su, "ask", [["Questions" if ask.count("?") != 1 else "Question", ask]], h=52, sev="high"))
+        "Is a personal key kept in an environment variable acceptable, or does analyst access need to wait for Keycloak (single sign-on, a later phase)?", "R28 KC7"),
+       ("tq4", "Who gets access", "Which analysts, training, and approval?",
+        "Which analysts or groups get a key, is training required, and who approves each analyst?", "KC7")]
+for i, (k, ti, su, ask, refs) in enumerate(TQS):
+    tv.append(dnode(k, 16 + i * 304, 664, 296, ti, su, "ask", [["Questions" if ask.count("?") != 1 else "Question", ask]], h=52, sev="high", refs=refs))
 tv.append("</svg>")
 dtools_svg = "\n".join(tv)
 
@@ -830,10 +839,11 @@ const OVER = {dchat: `<h2>Deployment: chat feature (Proposed)</h2><p class="kind
   <p>Users reach the chat page from their browser. The traffic goes through the lab network and the lab core identified by Mr. Watkins, then into sw01 and the cluster. The chat page is intended to be the only thing users can reach.</p>
   <p>Management has its own link through oob01, the small out-of-band management switch in our rack, so the BMCs can still be reached if the data side goes down. Mr. Watkins asked us to keep the data and management links separate. In this setup, admin work is done at the rack console on svc01.</p>
   <p>The amber boxes at the bottom are items to work through with the RF Network and Admin teams, so our setup fits their existing schemes. Dashed boxes are assumed to exist.</p>`,
-  dtools: `<h2>Deployment: analyst tools (Proposed)</h2><p class="kind">Phase 2: the same SI service, reached from analysts' own tools</p>
-  <p>Analysts call SI from Jupyter, VS Code, MATLAB, and Python scripts. Each request goes over the lab network to a second address, api.&lt;lab-domain&gt;, and into the same gateway the chat page uses. The model, the GPUs, and the rack do not change.</p>
-  <p>Each analyst gets a personal key. The gateway checks it on every request, logs the request against it, and an admin can revoke it at any time.</p>
-  <p>The tools come in the same signed bundle, in a clients/ folder. The amber boxes at the bottom are the decisions the ISSM needs to make before this phase. Dashed boxes are assumed to exist or are still open.</p>`};
+  dtools: `<h2>Deployment: Analyst tools (Proposed)</h2><p class="kind">Proposed connection between our rack and the existing lab infrastructure</p>
+  <p>Analysts can call SI from their own tools through a library that we will provide (labmetrics). It is the same library that will load lab data in the metrics pipeline (see the Dataflow view). Python, MATLAB, Jupyter, and VS Code come first, and Excel and PowerShell are upcoming candidates.</p>
+  <p>Each request that an analyst makes goes over the lab network to a second address, api.&lt;lab-domain&gt;, and into the same gateway (LiteLLM) that the chat page uses.</p>
+  <p>Each analyst will get a personal key. The gateway (LiteLLM) checks that the key is valid on each request and logs the request. An admin can revoke a key at any time. Keycloak (single sign-on) is intended for a later phase.</p>
+  <p>If a tool isn't in the lab yet, we can include it in the CCB request.</p>`};
 const SVGS = ["dchat", "dtools"].map(id => document.getElementById(id));
 const current = () => document.getElementById("d-tools").checked ? "dtools" : "dchat";
 function select(svg, g) { svg.querySelectorAll(".tnode.sel").forEach(x => x.classList.remove("sel")); if (g) g.classList.add("sel"); }
@@ -845,7 +855,7 @@ function bind(g, go) {
 SVGS.forEach(svg => {
   svg.querySelectorAll(".tnode[data-did]").forEach(g => bind(g, () => {
     focus(svg, null); select(svg, g); const d = INFO[g.dataset.did];
-    panel.innerHTML = `<h2>${e(d.title)}</h2><dl class="facts">${d.rows.map(([a, b]) => `<dt>${e(a)}</dt><dd>${e(b)}</dd>`).join("")}</dl>`;
+    panel.innerHTML = `<h2>${e(d.title)}</h2><dl class="facts">${d.rows.map(([a, b]) => `<dt>${e(a)}</dt><dd>${e(b)}</dd>`).join("")}</dl>${d.refs ? `<span hidden class="refs">${e(d.refs)}</span>` : ""}`;
   }));
   svg.querySelectorAll(".filt").forEach(g => bind(g, () => {
     const on = !g.classList.contains("sel"); select(svg, on ? g : null); focus(svg, on ? g.dataset.df : null);

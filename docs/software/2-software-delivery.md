@@ -23,7 +23,7 @@ The scripts are in [`delivery/`](../../delivery) and [`validate/`](../../validat
 | `os-packages/` | OS packages the nodes need (SELinux policies, rsync, the driver build tools, DCGM) with every dependency, as a local package repository, plus the four publishers' signing keys. We assume the lab has no mirror (L1, S11). | `35-pull-os-packages.sh` |
 | `scanner/` | Trivy and its vulnerability databases | `40-pull-vuln-db.sh` |
 | `scanner/reports/` | Vulnerability report for every packaged image, `SUMMARY.txt` (counts by severity), `IMAGE-DIGESTS.txt` | `45-scan-images.sh` |
-| `clients/` | **Later phase only, left out unless `WITH_CLIENTS=1`.** Python wheels (Linux and Windows, Python 3.9 to 3.15; see `clients/SUPPORT.txt`) for Jupyter AI and the OpenAI client; the Continue VS Code extension | `50-pull-client-tools.sh` |
+| `analyst-tools-clients/` | **Later phase only, left out unless `WITH_CLIENTS=1`.** Python wheels (Linux and Windows, Python 3.9 to 3.15; see `analyst-tools-clients/SUPPORT.txt`) for Jupyter AI and the OpenAI client; the Continue VS Code extension | `50-pull-client-tools.sh` |
 | `nvidia-driver/` | NVIDIA data center driver installer | `60-pull-nvidia-driver.sh` |
 | `intake/` | `verify.sh` and `deploy.sh`, shipped with the bundle | `90-seal.sh` |
 | `SHA256SUMS` + `.sig` / `.asc` | Checksum of every file, signed. `verify.sh` refuses an unsigned bundle. | `90-seal.sh` |
@@ -133,7 +133,7 @@ Nothing is installed on their machines, and there is no API address for their ow
 
 Jupyter, VS Code, MATLAB, and Python scripts would reach the gateway API at `https://api.<lab-domain>/v1`
 with a personal key per analyst. The scripts can already do this, but it stays off in phase 1:
-`apps` without `--api-host` exposes no API address, and `pull-all.sh` leaves out `clients/` unless
+`apps` without `--api-host` exposes no API address, and `pull-all.sh` leaves out `analyst-tools-clients/` unless
 `WITH_CLIENTS=1` is set. Turning it on is a separate decision for the ISSM (the gateway API and per-user keys are
 listed in the [Cyber Security package](../cyber/README.md)). Each user would get their own key:
 
@@ -143,8 +143,8 @@ listed in the [Cyber Security package](../cyber/README.md)). Each user would get
 
 | Tool | Setup |
 |---|---|
-| Jupyter | `pip install --no-index --find-links clients/wheels-linux jupyter-ai langchain-openai` (Windows: `wheels-windows`). `clients/SUPPORT.txt` lists the Python versions covered (3.9 to 3.14 in full; a newer Python may get the OpenAI client only). The chat sidebar needs JupyterLab 4. On anything else (JupyterLab 3, classic Notebook, VS Code notebooks), install `jupyter-ai-magics` instead of `jupyter-ai` and use the `%%ai` magic. In the Jupyter AI settings, choose an OpenAI-compatible provider, base URL `https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. **Anaconda users:** don't install into `base` or a working environment, because pip can replace packages conda installed. From the Anaconda Prompt: `python -m venv --system-site-packages si-env`, activate it (`si-env\Scripts\activate`, or `source si-env/bin/activate` on Linux), then the `pip install` above. Their existing libraries stay visible; ours install only into `si-env`. |
-| VS Code | Extensions, then "Install from VSIX", then `clients/continue-*.vsix`. Add a model with provider `openai`, `apiBase: https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. Set `allowAnonymousTelemetry: false` in the Continue config. |
+| Jupyter | `pip install --no-index --find-links analyst-tools-clients/wheels-linux jupyter-ai langchain-openai` (Windows: `wheels-windows`). `analyst-tools-clients/SUPPORT.txt` lists the Python versions covered (3.9 to 3.14 in full; a newer Python may get the OpenAI client only). The chat sidebar needs JupyterLab 4. On anything else (JupyterLab 3, classic Notebook, VS Code notebooks), install `jupyter-ai-magics` instead of `jupyter-ai` and use the `%%ai` magic. In the Jupyter AI settings, choose an OpenAI-compatible provider, base URL `https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. **Anaconda users:** don't install into `base` or a working environment, because pip can replace packages conda installed. From the Anaconda Prompt: `python -m venv --system-site-packages si-env`, activate it (`si-env\Scripts\activate`, or `source si-env/bin/activate` on Linux), then the `pip install` above. Their existing libraries stay visible; ours install only into `si-env`. |
+| VS Code | Extensions, then "Install from VSIX", then `analyst-tools-clients/continue-*.vsix`. Add a model with provider `openai`, `apiBase: https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. Set `allowAnonymousTelemetry: false` in the Continue config. |
 | MATLAB | See below. |
 | Python scripts | `from openai import OpenAI; c = OpenAI(base_url="https://api.<lab-domain>/v1", api_key="sk-...")` |
 

@@ -94,9 +94,12 @@ Not in the first bundle. Jupyter, VS Code, MATLAB, and scripts reach SI through 
 | C1 | jupyter-ai | 2.31.7 | BSD-3-Clause | <https://pypi.org/project/jupyter-ai/2.31.7/> |  |
 | C2 | langchain-openai / langchain / langchain-core | 0.3.35 / 0.3.30 / 0.3.86 | MIT | <https://pypi.org/project/langchain-openai/0.3.35/> ; <https://pypi.org/project/langchain/0.3.30/> ; <https://pypi.org/project/langchain-core/0.3.86/> |  |
 | C3 | openai (Python client) | 2.48.0 | Apache-2.0 | <https://pypi.org/project/openai/2.48.0/> |  |
-| C4 | Python wheel dependencies of C1-C3 | as resolved at pull time | Mixed open source (listed per wheel) | <https://pypi.org/> (each wheel's URL is listed in clients/RESOLVED.txt at pull time) |  |
+| C4 | Python wheel dependencies of C1-C3 | as resolved at pull time | Mixed open source (listed per wheel) | <https://pypi.org/> (each wheel's URL is listed in analyst-tools-clients/RESOLVED.txt at pull time) |  |
 | C5 | Continue VS Code extension (VSIX) | 2.1.0 (linux-x64 and win32-x64) | Apache-2.0 | <https://open-vsx.org/api/Continue/continue/win32-x64/2.1.0> ; <https://open-vsx.org/api/Continue/continue/linux-x64/2.1.0> |  |
 | C6 | MATLAB | existing lab install | existing lab license | Already in the lab |  |
+| C7 | labmetrics (our analyst library; the SI part comes first, data loading in phase 4) | git commit in SOURCE_COMMIT | Program-owned (repo LICENSE) | Built from this repository |  |
+| C8 | Microsoft Excel (candidate) | existing lab install | existing lab license | Already in the lab |  |
+| C9 | Windows PowerShell (candidate) | existing lab install | part of Windows | Already in the lab |  |
 
 ## Phase 3. Platform services
 

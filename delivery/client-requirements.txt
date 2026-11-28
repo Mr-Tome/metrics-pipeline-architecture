@@ -1,6 +1,6 @@
 # Python packages analysts install on their own machines (Jupyter AI and the OpenAI client).
 # 50-pull-client-tools.sh downloads wheels for these plus all dependencies, for every Python version in
-# CLIENT_PYTHON_VERSIONS, and lists the result in clients/SUPPORT.txt and clients/RESOLVED.txt.
+# CLIENT_PYTHON_VERSIONS, and lists the result in analyst-tools-clients/SUPPORT.txt and analyst-tools-clients/RESOLVED.txt.
 #
 # Pinned so every analyst gets the same versions (checked 2026-11-07: resolves on Python 3.9 to 3.14, Linux
 # and Windows). Jupyter AI 3.x needs Python 3.10+, has a different setup, and adds agent and MCP components;
