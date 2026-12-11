@@ -2,6 +2,9 @@
 
 **Track:** Software (building, moving, and installing the SI service). Security decisions are in the [Cyber Security package](../cyber/README.md).
 
+**Status:** Draft. Changed 2026-12-11 after the first staging run: most steps now run from your own account,
+and only the steps marked `sudo` need more. Not yet reviewed.
+
 **Who this is for:** the person logged in to the three staging VMs. Follow the steps in order and copy the
 commands as written. You do not need to know Kubernetes. When something fails, stop, write down the step, the
 command, and the last 20 lines it printed, and send that back (section 9). Do not fix things by hand unless a
@@ -32,6 +35,8 @@ Pick which VM is which. **VM1** builds the bundle, runs the first Kubernetes ser
 hostname; ip -4 -br addr; cat /etc/redhat-release; uname -r
 getenforce; fips-mode-setup --check; nproc; free -g; df -h / /srv /var/lib /opt 2>/dev/null
 systemctl is-active firewalld NetworkManager; command -v podman git
+id -un; id -Z; grep "^$(id -un):" /etc/subuid /etc/subgid; sysctl user.max_user_namespaces
+sudo semanage login -l
 ```
 
 | | VM1 | VM2 | VM3 |
@@ -42,6 +47,8 @@ systemctl is-active firewalld NetworkManager; command -v podman git
 | SELinux (`getenforce`), FIPS | | | |
 | CPUs, RAM, free disk | | | |
 | firewalld active? | | | |
+| Your account (`id -un`) and its SELinux user (`id -Z`) | | | |
+| subuid and subgid lines present? `user.max_user_namespaces` | | | |
 
 **Staging network** (the range that holds all three IPs, for example `10.20.30.0/24`): ______________
 
@@ -51,23 +58,53 @@ of the models, Kubernetes); VM2 and VM3 about 8 CPUs, 32 GB RAM, 200 GB free und
 If a step fails for lack of disk or memory (`No space left on device`, a pod `OOMKilled` or `Pending`), stop,
 write down which VM and how much it has, and send it back: the program will ask for more.
 
-**You need:** root on all three VMs (`sudo -i`), SSH from VM1 to VM2 and VM3, a Hugging Face token (optional,
-faster downloads), and a workstation with a browser that can reach VM1 (section 7).
+**You need:** your own account on all three VMs with `sudo` rights, SSH from VM1 to VM2 and VM3 as that
+account, a Hugging Face token (optional, faster downloads), and a workstation with a browser that can reach VM1
+(section 7). You don't need a root login or root SSH.
 
-Run every command below as root (`sudo -i`).
+**Which account runs what.** Run every command as your own account. Only the lines that start with `sudo`
+need more, and `sudo` gives it for that one command. Don't use `sudo -i`, `sudo su`, or any root shell: if a
+step without `sudo` fails with a permission error, that is something we need to fix, so report it (section 9).
+
+| Needs `sudo` | Runs as your account, without `sudo` |
+|---|---|
+| Installing podman and git, and making `/srv/si` yours (section 1) | Building the bundle and the add-on in podman (sections 2 and 3) |
+| `egress-block.sh` (section 5) | Copying the bundle to VM2 and VM3 (section 4) |
+| `deploy.sh os-packages`, `server-init`, `server-join` (sections 6b, 6c) | `verify.sh` (section 6a) |
+| `deploy.sh models` and `deploy-addon.sh models` (section 6d) | `deploy.sh platform`, `apps`, `gateway-key`, `status`, and `deploy-addon.sh package` (section 6d) |
+| `deploy.sh admin-access <your account>`, which gives your account cluster access (section 6c) | `smoke-test.sh` and `kubectl` (sections 7 and 8) |
+| Reboot, and starting over | |
+
+**SELinux.** Every SELinux change is in a `sudo` step: `os-packages` installs the RKE2 SELinux policy, and
+`server-init` and `server-join` turn on RKE2's SELinux support when SELinux is enforcing. Your account changes
+no SELinux settings. If `id -Z` shows a confined SELinux user (for example `staff_u` or `user_u`), note it in
+section 0: it can limit what `sudo` may do.
+
+**Cluster access is full admin.** After `admin-access`, your account can do anything in Kubernetes, which
+includes reading every secret. The host steps still need `sudo`, but the cluster steps need neither `sudo`
+nor a root shell. Keep `~/.kube/config` to yourself.
 
 ## 1. Get the repository and podman (VM1, internet on)
 
 The program tells you which commit to use. Write it down: ______________
 
 ```bash
-dnf -y install podman git          # if this fails, VM1 has no RHEL repositories: stop and report
-mkdir -p /srv/si && cd /srv/si
+sudo dnf -y install podman git     # if this fails, VM1 has no RHEL repositories: stop and report
+sudo install -d -o "$(id -un)" -g "$(id -gn)" /srv/si     # /srv/si belongs to your account from now on
+cd /srv/si
 git clone <repository URL> repo && cd repo && git checkout <commit>
+podman unshare true && echo "rootless podman: OK"
 ```
 
 podman is the only build tool on VM1. Everything else runs inside a container, so VM1 stays a clean node.
 VM2 and VM3 get nothing from the internet at all.
+
+If the last line does not print `rootless podman: OK`, your account has no subuid and subgid lines, or user
+namespaces are turned off. Stop and report the section 0 output for your account: the build can still run with
+`sudo`, but we want to know first.
+
+podman keeps its images under your home folder (`~/.local/share/containers`), and the build container is a
+few GB. If your home folder is small, report its size from `df -h ~`.
 
 ## 2. Make a test signing key (VM1)
 
@@ -111,9 +148,9 @@ their host names or IPs:
 
 ```bash
 for h in vm2 vm3; do
-  ssh root@$h mkdir -p /srv/si/bundle
-  scp -rp /srv/si/bundle/{rke2,os-packages,intake,SHA256SUMS,SHA256SUMS.asc,VERSIONS.env,MODELS.txt} root@$h:/srv/si/bundle/
-  scp /srv/si/staging-signing-key.pub.asc /srv/si/repo/delivery/staging/egress-block.sh root@$h:/srv/si/
+  ssh -t $h 'sudo install -d -o "$(id -un)" -g "$(id -gn)" /srv/si && mkdir -p /srv/si/bundle'
+  scp -rp /srv/si/bundle/{rke2,os-packages,intake,SHA256SUMS,SHA256SUMS.asc,VERSIONS.env,MODELS.txt} $h:/srv/si/bundle/
+  scp /srv/si/staging-signing-key.pub.asc /srv/si/repo/delivery/staging/egress-block.sh $h:/srv/si/
 done
 ```
 
@@ -125,14 +162,14 @@ outbound connection outside the staging network is blocked and logged. Your SSH 
 On VM1: `cd /srv/si/repo/delivery/staging`. On VM2 and VM3: `cd /srv/si`. Then on each:
 
 ```bash
-./egress-block.sh on <staging network>       # for example: ./egress-block.sh on 10.20.30.0/24
+sudo ./egress-block.sh on <staging network>  # for example: sudo ./egress-block.sh on 10.20.30.0/24
 curl -m 5 -sS https://github.com -o /dev/null && echo "NOT BLOCKED: stop and report" || echo "blocked: OK"
 ```
 
 Then add the chat page name on all three VMs (VM1's IP):
 
 ```bash
-echo "<VM1 IP> chat.staging.lab" >> /etc/hosts
+echo "<VM1 IP> chat.staging.lab" | sudo tee -a /etc/hosts
 ```
 
 ## 6. Verify and install
@@ -163,8 +200,8 @@ If firewalld is active, Kubernetes networking will not work. For staging, turn i
 section 9 (it is a question for Cyber, S27):
 
 ```bash
-systemctl disable --now firewalld 2>/dev/null; true
-/srv/si/bundle/intake/deploy.sh os-packages
+sudo systemctl disable --now firewalld 2>/dev/null; true
+sudo /srv/si/bundle/intake/deploy.sh os-packages
 ```
 
 It installs from the bundle only, with every other repository off. If `dnf` reports a conflict or a missing
@@ -176,23 +213,30 @@ VM1:
 
 ```bash
 cd /srv/si/bundle/intake
-./deploy.sh server-init                     # prints the join token at the end
-install -m 600 /var/lib/rancher/rke2/server/node-token /root/join-token
-for h in vm2 vm3; do scp /root/join-token root@$h:/root/join-token; done
+sudo ./deploy.sh server-init                # prints the join token at the end
+sudo install -m 600 -o "$(id -un)" /var/lib/rancher/rke2/server/node-token ~/join-token
+for h in vm2 vm3; do scp ~/join-token $h:join-token; done
+rm -f ~/join-token
 ```
 
-VM2, then VM3 (wait until the first one shows `joined`):
+VM2, then VM3 (wait until the first one shows `joined`). `deploy.sh` copies the token into a root-only file,
+so delete your copy afterwards:
 
 ```bash
-RKE2_TOKEN_FILE=/root/join-token /srv/si/bundle/intake/deploy.sh server-join <VM1 IP>
+sudo RKE2_TOKEN_FILE="$HOME/join-token" /srv/si/bundle/intake/deploy.sh server-join <VM1 IP>
+rm -f ~/join-token
 ```
 
-Back on VM1, wait until all three show `Ready` (a few minutes):
+Back on VM1, give your account cluster access, then wait until all three show `Ready` (a few minutes):
 
 ```bash
-export PATH=/var/lib/rancher/rke2/bin:$PATH KUBECONFIG=/etc/rancher/rke2/rke2.yaml
+sudo /srv/si/bundle/intake/deploy.sh admin-access "$(id -un)"   # must end with "checked: ..."
+export PATH=/var/lib/rancher/rke2/bin:$PATH
 kubectl get nodes -w
 ```
+
+From here on, the cluster steps run from your account with no `sudo`. If `admin-access` stops with "cannot run
+kubectl", report it.
 
 ### 6d. Models, platform, and apps (VM1)
 
@@ -209,11 +253,12 @@ Then, using the three host names from `kubectl get nodes`:
 
 ```bash
 cd /srv/si/bundle/intake
-./deploy.sh models
+sudo ./deploy.sh models
 SERVICE_NODES="<vm1> <vm2> <vm3>" MODEL_NODES="<vm1>" ./deploy.sh platform
 ./deploy.sh apps --chat-host chat.staging.lab --tls-cert /srv/si/si.crt --tls-key /srv/si/si.key --staging
 ./deploy.sh gateway-key
-/srv/si/repo/delivery/staging/deploy-addon.sh /srv/si/staging-addon /srv/si/bundle
+sudo /srv/si/repo/delivery/staging/deploy-addon.sh models /srv/si/staging-addon
+/srv/si/repo/delivery/staging/deploy-addon.sh package /srv/si/staging-addon /srv/si/bundle
 ```
 
 `apps` takes a while (the database starts first). Wait until `./deploy.sh status` says `all pods running`.
@@ -246,8 +291,8 @@ simple; that is expected.
 
 | # | What to do | Pass if |
 |---|---|---|
-| C16 | On **each** VM: `egress-block.sh status` (VM1: in `/srv/si/repo/delivery/staging`; VM2, VM3: in `/srv/si`). Save the output. | No `SI-EGRESS` lines. Every line that appears is a finding: copy it into section 9. |
-| C17 | Reboot all three VMs (`reboot`). When they are back, run `deploy.sh status`, then the smoke test again into `smoke-2.txt`. | Same result as before, with no manual steps |
+| C16 | On **each** VM: `sudo ./egress-block.sh status` (VM1: in `/srv/si/repo/delivery/staging`; VM2, VM3: in `/srv/si`). Save the output. | No `SI-EGRESS` lines. Every line that appears is a finding: copy it into section 9. |
+| C17 | Reboot all three VMs (`sudo reboot`). When they are back, run `deploy.sh status` (no `sudo`), then the smoke test again into `smoke-2.txt`. | Same result as before, with no manual steps |
 | C18 | Run the `./deploy.sh apps ... --staging` line from 6d twice more, then the smoke test into `smoke-3.txt` | Nothing breaks |
 | C19 | Rollback. Needs a previous bundle, so skip it on the first run and write "skipped". | |
 
@@ -263,12 +308,27 @@ simple; that is expected.
 | Egress log from each VM (C16) | output of `egress-block.sh status` on each |
 | Browser checks (7b) | pass or fail per step, indexing and OCR times |
 | Changes you had to make | for example: firewalld turned off, anything else |
+| sudo | every step without `sudo` that failed with a permission error, and anything you had to run with `sudo` that this runbook does not mark |
+| SELinux | any `avc: denied` lines: `sudo ausearch -m avc -ts today` on each VM |
 | Every failure | step, command, and the last 20 lines it printed |
+
+### Where we expect trouble
+
+The account split is new and has not been run yet. These three places are the most likely to fail. You don't
+need to check them separately: each one stops with an error at the step named. If it happens, report it like
+any other failure, and add which of the three it was.
+
+| Where | What would go wrong | What you would see |
+|---|---|---|
+| 6c, `server-join` with `RKE2_TOKEN_FILE` | Your `sudo` rules don't allow passing a setting to the command | `sudo` says you may not set `RKE2_TOKEN_FILE` |
+| 6c, `admin-access` | Your account can't read the folder RKE2 keeps `kubectl` in | `admin-access` stops with "cannot run kubectl" |
+| 6d, `platform` and `apps` | Zarf needs something your account doesn't have | `zarf init` or `zarf package deploy` fails with a permission error |
 
 ## If you need to start over
 
-On each VM: `/usr/local/bin/rke2-uninstall.sh`, then `rm -rf /var/lib/models`. Go back to section 6c. To
-pull a new bundle, first turn the block off on VM1 (`egress-block.sh off`), then go back to section 3.
+On each VM: `sudo /usr/local/bin/rke2-uninstall.sh`, then `sudo rm -rf /var/lib/models` and
+`rm -f ~/.kube/config`. Go back to section 6c. To pull a new bundle, first turn the block off on VM1
+(`sudo ./egress-block.sh off`), then go back to section 3.
 
 ## How staging differs from the lab
 
@@ -284,6 +344,7 @@ Every artifact the scripts fetch, and which of them never leave staging: [Stagin
 | Build | VM1 builds the bundle in a container, then is also a cluster node | A separate build workstation; only the bundle crosses |
 | Internet cut-off | `egress-block.sh` on each VM: blocks and logs outbound traffic | No internet at all |
 | Signing key | A throw-away test key made in section 2 | The real signing key (S10) |
+| Accounts | Your own account. `sudo` only for the host steps; your account holds cluster admin through `admin-access` | Proposed the same, pending Cyber (S24, S30) |
 | Install steps | No `driver`, no `os-packages --gpu`; `apps --staging` (0 gpt-oss copies, no GPU Whisper) | Every step, including the driver; `apps` with 3 gpt-oss copies and Whisper on GPU |
 | Chat model | A small IBM model on CPU (granite-3.3-2b-instruct), answering under the name `gpt-oss-120b` | gpt-oss-120b on GPU |
 | Whisper | The same converted model, on CPU (int8), from the add-on | On GPU, from the bundle |

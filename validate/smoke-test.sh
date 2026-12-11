@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks that the installed SI service works, not just that pods run. Prints PASS or FAIL per check and exits
-# non-zero if anything failed. Check IDs match the sandbox bring-up plan, section 4. Run as root on the first
-# server (where kubectl works), after deploy.sh gateway-key (and, in staging, after the add-on):
+# non-zero if anything failed. Check IDs match the sandbox bring-up plan, section 4. Run on the first server,
+# without sudo, from the account given deploy.sh admin-access, after deploy.sh gateway-key (and, in
+# staging, after the add-on). It only talks to Kubernetes and the gateway:
 #
 #   ./smoke-test.sh /srv/si/bundle
 #
@@ -9,8 +10,14 @@
 # streamed and not. The chat page checks (C11, C11b) are done by hand in a browser.
 set -uo pipefail
 bundle="${1:?usage: smoke-test.sh BUNDLE_DIR}"
-export PATH="/var/lib/rancher/rke2/bin:${PATH}" KUBECONFIG=/etc/rancher/rke2/rke2.yaml
-[[ ${EUID} -eq 0 ]] || { echo "run as root"; exit 2; }
+export PATH="/var/lib/rancher/rke2/bin:${PATH}"
+if [[ -z "${KUBECONFIG:-}" ]]; then
+    if [[ -r "${HOME}/.kube/config" ]]; then KUBECONFIG="${HOME}/.kube/config"
+    elif [[ ${EUID} -eq 0 ]]; then KUBECONFIG=/etc/rancher/rke2/rke2.yaml
+    else echo "no cluster access for $(id -un): root runs deploy.sh admin-access $(id -un) on the first server"; exit 2
+    fi
+fi
+export KUBECONFIG
 # shellcheck source=/dev/null
 source "${bundle}/VERSIONS.env"
 

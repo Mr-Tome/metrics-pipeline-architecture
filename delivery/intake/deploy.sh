@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
-# Installs a verified release bundle in the lab (or a single-node test install). Run as root, from inside the bundle.
+# Installs a verified release bundle in the lab (or a single-node test install), from inside the bundle.
 # Run verify.sh first. Steps, in order (see docs/software/2-software-delivery.md):
 #
-#   On every node, first (no package mirror): ./deploy.sh os-packages        (add --gpu on gpu01)
-#   On svc01 (or the single node):          ./deploy.sh server-init
-#   On svc02 and svc03:                     ./deploy.sh server-join <svc01-ip>   (asks for the join token)
-#   On gpu01:                               ./deploy.sh agent-join <svc01-ip>    (or RKE2_TOKEN_FILE=<file>)
-#                                           ./deploy.sh driver
-#                                           ./deploy.sh models
+# Host steps change the machine itself (packages, services, /etc, /var/lib, SELinux settings). Run each one
+# with sudo, from your own account. Don't use a root shell:
+#   On every node, first (no package mirror): sudo ./deploy.sh os-packages        (add --gpu on gpu01)
+#   On svc01 (or the single node):          sudo ./deploy.sh server-init
+#   On svc02 and svc03:                     sudo ./deploy.sh server-join <svc01-ip>   (asks for the join token)
+#   On gpu01:                               sudo ./deploy.sh agent-join <svc01-ip>    (or RKE2_TOKEN_FILE=<file>)
+#                                           sudo ./deploy.sh driver
+#                                           sudo ./deploy.sh models
+#   On svc01:                               sudo ./deploy.sh admin-access <account>   (cluster access for that account)
+#
+# Cluster steps only talk to Kubernetes. Run them from the account given admin-access, without sudo:
 #   On svc01:                               ./deploy.sh platform
 #                                           ./deploy.sh apps --chat-host H [--api-host H] --tls-cert F --tls-key F [--llm-gpus N] [--single-node | --rehearsal | --staging]
 #                                           ./deploy.sh gateway-key
 #   Any time on svc01:                      ./deploy.sh user-key <name>
 #                                           ./deploy.sh status
+#
+# admin-access copies the cluster admin file (KC8 in docs/cyber/14) to the account's ~/.kube/config. That
+# account then has full cluster admin: the same power over the cluster as root. Which accounts may hold it is
+# decision S24 and S30 in docs/cyber/README.md. sudo ./deploy.sh admin-access --remove <account> deletes the copy.
 #
 # A single-node test install runs server-init, driver, models, platform, apps --single-node, gateway-key.
 # --llm-gpus sets the language model replicas (default 3: four GPUs, one for Whisper).
@@ -25,12 +34,28 @@ set -euo pipefail
 
 BUNDLE="$(cd "$(dirname "$0")/.." && pwd)"
 export PATH="/var/lib/rancher/rke2/bin:${PATH}"
-export KUBECONFIG=/etc/rancher/rke2/rke2.yaml
+ADMIN_KUBECONFIG=/etc/rancher/rke2/rke2.yaml
 ARCH=amd64
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { printf '[%s] ERROR: %s\n' "$(date +%H:%M:%S)" "$*" >&2; exit 1; }
-[[ ${EUID} -eq 0 ]] || die "run as root"
+
+# need_root: host steps. need_cluster: cluster steps, from any account that can reach the cluster.
+need_root() {
+    [[ ${EUID} -eq 0 ]] || die "'${cmd}' changes this machine and needs sudo: sudo $0 ${cmd} ..."
+}
+need_cluster() {
+    if [[ -z "${KUBECONFIG:-}" ]]; then
+        if [[ -r "${HOME}/.kube/config" ]]; then KUBECONFIG="${HOME}/.kube/config"
+        elif [[ ${EUID} -eq 0 && -r "${ADMIN_KUBECONFIG}" ]]; then KUBECONFIG="${ADMIN_KUBECONFIG}"
+        else die "no cluster access for $(id -un). On svc01, root runs: sudo $0 admin-access $(id -un)"
+        fi
+    fi
+    export KUBECONFIG
+    command -v kubectl >/dev/null 2>&1 \
+        || die "kubectl not found. It is in /var/lib/rancher/rke2/bin on the servers; if $(id -un) cannot read that folder, report it."
+    kubectl get --raw=/readyz >/dev/null 2>&1 || die "cannot reach the cluster with ${KUBECONFIG}"
+}
 
 install_rke2() {  # type (server|agent)
     # RKE2's known issues for RHEL-family hosts: firewalld conflicts with its Canal network, NetworkManager
@@ -66,6 +91,7 @@ json_field() { python3 -c "import json,sys; print(json.load(sys.stdin)['$1'])"; 
 cmd="${1:-}"; shift || true
 case "${cmd}" in
 os-packages)
+    need_root
     # Installs the OS packages from the bundle (35-pull-os-packages.sh) with every other repository off, so
     # it works with no package mirror. --gpu adds the driver build tools and DCGM.
     gpu=0; [[ "${1:-}" == --gpu ]] && gpu=1
@@ -86,6 +112,7 @@ os-packages)
     log "OS packages installed from the bundle"
     ;;
 server-init)
+    need_root
     sel=$(selinux_config) || exit 1
     install_rke2 server
     cat > /etc/rancher/rke2/config.yaml <<EOF
@@ -98,8 +125,36 @@ EOF
     systemctl enable --now rke2-server
     log "RKE2 server up. Join token for the other nodes (also in /var/lib/rancher/rke2/server/node-token):"
     cat /var/lib/rancher/rke2/server/node-token
+    log "Cluster steps run from a named account: sudo $0 admin-access <account>"
+    ;;
+admin-access)
+    # Copies the cluster admin file to one named account, so the cluster steps don't need a root shell.
+    # The copy is full cluster admin (KC8). Removing it does not revoke the certificate inside it (docs/cyber/14).
+    need_root
+    remove=0; [[ "${1:-}" == --remove ]] && { remove=1; shift; }
+    user="${1:?usage: $0 admin-access [--remove] <account>}"
+    [[ "${user}" != root ]] || die "root already has cluster access"
+    home=$(getent passwd "${user}" | cut -d: -f6)
+    [[ -n "${home}" && -d "${home}" ]] || die "no account ${user} with a home folder on this machine"
+    if [[ ${remove} -eq 1 ]]; then
+        rm -f "${home}/.kube/config"
+        log "removed ${home}/.kube/config. A copy taken elsewhere keeps working until its certificate expires."
+        exit 0
+    fi
+    [[ -r "${ADMIN_KUBECONFIG}" ]] || die "no ${ADMIN_KUBECONFIG}: run this on a server node after server-init"
+    group=$(id -gn "${user}")
+    install -d -m 700 -o "${user}" -g "${group}" "${home}/.kube"
+    install -m 600 -o "${user}" -g "${group}" "${ADMIN_KUBECONFIG}" "${home}/.kube/config"
+    restorecon -R "${home}/.kube" 2>/dev/null || true
+    log "${user} now has cluster admin through ${home}/.kube/config"
+    runuser -u "${user}" -- test -x /var/lib/rancher/rke2/bin/kubectl \
+        || die "${user} cannot run /var/lib/rancher/rke2/bin/kubectl (folder permissions). Report it; the cluster steps need kubectl."
+    runuser -u "${user}" -- env KUBECONFIG="${home}/.kube/config" /var/lib/rancher/rke2/bin/kubectl get --raw=/readyz >/dev/null \
+        || die "${user} has the file but cannot reach the cluster with it"
+    log "checked: ${user} can run kubectl and reach the cluster. RKE2 renews its certificate yearly; run this again after that."
     ;;
 server-join|agent-join)
+    need_root
     first="${1:?usage: $0 ${cmd} <svc01-ip>}"
     # The token goes in a root-only file, never on the command line or in the environment, where it
     # would land in shell history and the process list.
@@ -128,6 +183,7 @@ EOF
     log "joined ${first} as ${type}"
     ;;
 driver)
+    need_root
     run=$(ls "${BUNDLE}"/nvidia-driver/NVIDIA-Linux-x86_64-*.run 2>/dev/null | head -1)
     [[ -n "${run}" ]] || die "no driver in bundle"
     rpm -q gcc make "kernel-devel-$(uname -r)" >/dev/null 2>&1 \
@@ -138,6 +194,7 @@ driver)
     nvidia-smi
     ;;
 models)
+    need_root
     mkdir -p /var/lib/models
     rsync -a "${BUNDLE}/models/" /var/lib/models/
     for sums in $(find -L /var/lib/models -name SHA256SUMS); do
@@ -146,6 +203,7 @@ models)
     log "models in /var/lib/models ($(du -sh /var/lib/models | cut -f1)), checksums OK"
     ;;
 platform)
+    need_cluster
     log "storage: local-path as the default storage class"
     kubectl apply -f "${BUNDLE}/rke2/local-path-storage.yaml"
     kubectl label namespace local-path-storage zarf.dev/agent=ignore --overwrite
@@ -176,6 +234,7 @@ platform)
     ( cd "${BUNDLE}/zarf" && ./zarf init --confirm )
     ;;
 apps)
+    need_cluster
     chat="" api="" cert="" key="" single=0 rehearse=0 staging=0 llm=3
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -209,6 +268,7 @@ apps)
     log "deployed. Next: ./deploy.sh gateway-key"
     ;;
 gateway-key|user-key)
+    need_cluster
     alias="open-webui"; [[ "${cmd}" == user-key ]] && alias="${1:?usage: $0 user-key <name>}"
     mk=$(kubectl -n si get secret litellm-masterkey -o jsonpath='{.data.masterkey}' | base64 -d)
     kubectl -n si port-forward svc/litellm 14000:4000 >/dev/null 2>&1 &
@@ -232,6 +292,7 @@ gateway-key|user-key)
     fi
     ;;
 status)
+    need_cluster
     kubectl get nodes -o wide
     kubectl get pods -A -o wide | grep -vE 'Running|Completed' || log "all pods running"
     kubectl -n si get pods,svc,ingress

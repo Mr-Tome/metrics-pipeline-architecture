@@ -2,6 +2,9 @@
 
 **Track:** Software (building, moving, and installing the SI service). Security decisions are in the [Cyber Security package](../cyber/README.md).
 
+**Status:** Changed 2026-12-11: which account runs each install step (section 4), and the build needs no sudo.
+Not yet reviewed.
+
 This follows the **Delivery** view in [`program_views.html`](../../program_views.html):
 
 1. A connected build environment pulls everything.
@@ -46,8 +49,9 @@ Use a Linux x86_64 machine on the unclassified side with internet access and 500
 Zarf and Trivy are downloaded by the scripts.
 
 **Or skip the tool installs:** `build-in-container.sh` runs the whole pull inside a pinned Rocky 9.9 container
-(`build-container/Containerfile`), so the host needs only podman. Staging uses this
-([Staging runbook](4-staging-runbook.md)). Step 35 needs an EL9 system with `dnf`, so it only runs in the
+(`build-container/Containerfile`), so the host needs only podman. Run it from your own account, without
+`sudo`: podman runs the container rootless, and the output belongs to your account. `sudo` is needed once, to
+install podman and to give your account the output folder. Staging uses this ([Staging runbook](4-staging-runbook.md)). Step 35 needs an EL9 system with `dnf`, so it only runs in the
 container or on a Rocky/RHEL 9 workstation. To pull the driver build tools for a known lab kernel, set
 `OS_KERNEL` (for example `OS_KERNEL=5.14.0-611.5.1.el9_7.x86_64`).
 
@@ -96,18 +100,32 @@ On the receiving side, from the bundle:
 ./intake/verify.sh /path/to/bundle                     # must print PASS
 ```
 
-Then, as root ([`delivery/intake/deploy.sh`](../../delivery/intake/deploy.sh) has the full list):
+Then the steps below ([`delivery/intake/deploy.sh`](../../delivery/intake/deploy.sh) has the full list). The
+script has two kinds of steps:
 
-| Where | Command |
-|---|---|
-| svc01 | `./intake/deploy.sh server-init` (prints the join token) |
-| svc02, svc03 | `./intake/deploy.sh server-join <svc01-ip>` (asks for the token; or `RKE2_TOKEN_FILE=<file>`) |
-| gpu01 | `./intake/deploy.sh agent-join <svc01-ip>` (same) |
-| gpu01 | `./intake/deploy.sh driver`, then `./intake/deploy.sh models` |
-| svc01 | `./intake/deploy.sh platform` |
-| svc01 | `./intake/deploy.sh apps --chat-host chat.<lab-domain> --tls-cert si.crt --tls-key si.key` (3 language model copies by default; `--llm-gpus N` to change) |
-| svc01 | `./intake/deploy.sh gateway-key` |
-| svc01 | `./intake/deploy.sh status` |
+- **Host steps** change the machine: packages, services, files under `/etc` and `/var/lib`, and SELinux
+  settings. Each one runs with `sudo` from the admin's own account, and refuses to run without it. No root
+  login or root shell.
+- **Cluster steps** only talk to Kubernetes. They run without `sudo`, from a named admin account given cluster
+  access with `sudo ./intake/deploy.sh admin-access`.
+
+| Where | Runs with | Command |
+|---|---|---|
+| svc01 | sudo | `sudo ./intake/deploy.sh server-init` (prints the join token) |
+| svc02, svc03 | sudo | `sudo ./intake/deploy.sh server-join <svc01-ip>` (asks for the token; or `RKE2_TOKEN_FILE=<file>`) |
+| gpu01 | sudo | `sudo ./intake/deploy.sh agent-join <svc01-ip>` (same) |
+| gpu01 | sudo | `sudo ./intake/deploy.sh driver`, then `sudo ./intake/deploy.sh models` |
+| svc01 | sudo | `sudo ./intake/deploy.sh admin-access <admin account>` (copies the cluster admin file to that account) |
+| svc01 | admin account, no sudo | `./intake/deploy.sh platform` |
+| svc01 | admin account, no sudo | `./intake/deploy.sh apps --chat-host chat.<lab-domain> --tls-cert si.crt --tls-key si.key` (3 language model copies by default; `--llm-gpus N` to change) |
+| svc01 | admin account, no sudo | `./intake/deploy.sh gateway-key` |
+| svc01 | admin account, no sudo | `./intake/deploy.sh status` |
+
+The admin account's copy of the cluster admin file is full cluster admin (KC8 in
+[14](../cyber/14-key-and-certificate-inventory.md)). The split limits `sudo` to the steps that change a
+machine and ties every step to a named account. It does not give that account less power. Whether the lab uses it, and
+who may hold the copy, is for Cyber to decide (S24 and S30 in the [decision register](../cyber/README.md#decision-register)).
+If the answer is "root only", the same steps run as root with no change to the script.
 
 gpu01's four GPUs run three copies of the language model and one Whisper. The embedding model for document upload runs on gpu01's CPUs; text extraction and OCR (Tika) run on the service nodes. An update replaces one model
 copy at a time, so two keep serving users.
@@ -118,7 +136,7 @@ A single-GPU test machine, if one is added later, uses `apps --single-node` (one
 The three staging VMs (no GPU) use `apps --staging`: three PostgreSQL instances, 0 model copies, no Whisper,
 plus the separate staging add-on ([Staging runbook](4-staging-runbook.md)).
 
-OS packages: run `./deploy.sh os-packages` on every node first (`--gpu` on gpu01). It installs from the
+OS packages: run `sudo ./deploy.sh os-packages` on every node first (`--gpu` on gpu01). It installs from the
 bundle's `os-packages/` with every other repository off, so it works with no lab mirror. The driver build
 needs kernel-devel for the exact running kernel; the step stops if the bundle does not have it.
 

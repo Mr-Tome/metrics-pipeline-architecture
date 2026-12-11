@@ -31,3 +31,10 @@ Required tools: curl, jq, tar, sha256sum, python3 with PyYAML, pip, skopeo, helm
 `00-check-tools.sh` reports anything missing.
 
 Output goes to `delivery/out/` (git-ignored). Set `BUNDLE_DIR` to write somewhere else.
+
+**Accounts.** Nothing in the build needs sudo. Run the pull scripts, or `build-in-container.sh` with rootless
+podman, from your own account. On the receiving side, `intake/deploy.sh` has two kinds of steps. Host steps
+(`os-packages`, `server-init`, `server-join`, `agent-join`, `driver`, `models`, `admin-access`) change the
+machine and need `sudo`, one command at a time. Cluster steps (`platform`, `apps`, `gateway-key`, `user-key`,
+`status`) run without `sudo`, from a named account given cluster access with `sudo deploy.sh admin-access`.
+That account is full cluster admin, so who may hold it is a Cyber decision (S24, S30 in the [decision register](../docs/cyber/README.md#decision-register)).

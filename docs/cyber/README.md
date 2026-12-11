@@ -5,7 +5,8 @@ asked to review or decide. Hardware, facility, and network work is in [`../hardw
 and installing the software is in [`../software/`](../software). Those folders link here when they depend on a
 security decision. Security decisions are not tracked anywhere else.
 
-**Status:** Draft, 2026-11-14. First provision.
+**Status:** Draft, 2026-11-14. First provision. Changed 2026-12-11: S30 added, S24 and the count of findings
+updated; not yet reviewed.
 
 **Phase 1 scope:** analysts use SI through the chat page in a browser. There is no API address for their own
 tools and no analyst API keys. Jupyter, VS Code, and MATLAB access is a later phase; items that only apply to it
@@ -23,7 +24,7 @@ it to be refused.
 | [12 Software BOM](12-software-bom.md) ([CSV](12-software-bom.csv)) | Every piece of software: version, supplier, license, how it arrives, outbound connections and how they are switched off |
 | [13 Model BOM](13-model-bom.md) | Every model and model data file: publisher, country of origin, commit, license, file format, size, how it is checked, and the models that ride inside container images |
 | [14 Key and certificate inventory](14-key-and-certificate-inventory.md) | Every key, password, token, and certificate: what it protects, who creates and holds it, when it expires, what to do if it leaks |
-| [15 Security review](15-security-review.md) | Our own review of the plan before meeting the ISSM: 33 findings, each with how it could be misused, the fix, and when |
+| [15 Security review](15-security-review.md) | Our own review of the plan before meeting the ISSM: 34 findings, each with how it could be misused, the fix, and when |
 | [16 Phased software list](16-phased-sbom.md) ([CSV](16-phased-sbom.csv)) | Everything by phase (0 to 4), each with the exact link it is downloaded from. Links checked 2026-11-14. **The phase 1 part was sent to the ISSM**; later phases are still draft |
 | [17 First email to the ISSM](17-issm-intro-email.md) | **Sent** with the phase 1 list: goals, quick questions (hardware entry, OS, media), then the detailed questions. Record answers in the decision register |
 | Decision register (below) | Every question for the ISSM and Cyber, and what each answer affects |
@@ -68,10 +69,11 @@ says who decides: the ISSM or Cyber, the program, or us (listed so Cyber can app
 | ID | Decision needed | Affects | Whose call | Our proposal | Answer |
 |---|---|---|---|---|---|
 | S23 | How long keys last (gateway master key, chat page's gateway key, TLS certificate), and, for the later analyst-tools phase, how user API keys are handed out | Process | ISSM | Master and chat page keys 6 months, TLS per lab CA. Later phase: user keys in person or approved secure messaging, 90 days. | |
-| S24 | Who may hold cluster admin (root on svc01-03). Root there can read every secret, every chat, and every log. | Process | ISSM, Program | Two named admins. Later, personal accounts through single sign-on. | |
+| S24 | Who may hold cluster admin (root on svc01-03, or a named account given a copy of the cluster admin file, S30). Either can read every secret, every chat, and every log. | Process | ISSM, Program | Two named admins. Later, personal accounts through single sign-on. | |
 | S25 | Must data on the server disks be encrypted at rest (chat history, uploads, databases, models)? | HW, SW | ISSM | Encrypted data disks if required. Decide before install: it is hard to add later. | |
 | S26 | What the audit log must contain (prompts and responses?), how long it is kept, and where it goes so admins can't change it (W10) | SW | ISSM | Prompts and responses kept; retention per lab policy; copy to the lab's log service if there is one | |
 | S27 | RKE2 says to turn firewalld off on its nodes (it conflicts with RKE2's Canal network). A STIG baseline normally requires a host firewall. Turn it off on the cluster nodes, or keep it on with RKE2's ports opened? | SW | ISSM | Off on the nodes, with the switch and network policies (W8) as the boundary. `deploy.sh` stops if firewalld is running unless `ALLOW_FIREWALLD=1`. | |
+| S30 | Which account runs each install step ([15](15-security-review.md), R34). `deploy.sh` now has host steps (packages, RKE2, driver, models, SELinux settings), which need `sudo` and refuse to run without it, and cluster steps (platform, apps, keys, status), which only talk to Kubernetes and need no `sudo`. Built 2026-12-11, not yet rehearsed in staging. Options: **(a)** everything as root, as before. Still works with no change. **(b)** Host steps through `sudo`, one command at a time, from the admin's own account; cluster steps from that named account that root gives a copy of the cluster admin file (KC8) with `deploy.sh admin-access`. No root login or root SSH. **(c)** As (b), with `sudo` rules that allow only `deploy.sh`'s host steps, not a root shell or any other command. This is the closest to least privilege. This only holds if that account can't change the bundle's files, because the host steps run them as root. **(d)** Cluster steps under a narrower Kubernetes role instead of full cluster admin. Not possible for `platform` and `apps`, which install cluster-wide parts (storage class, Zarf's image agent, the GPU Operator). Possible later for `status` and the key steps. In (b) and (c) the admin account is still full cluster admin, which can start a privileged pod and so act as root on any node. What changes is that `sudo` covers only the steps that change a machine, and every command is tied to a named account in the `sudo` and audit logs. | SW, Process | ISSM | (b), and (c) if the lab's `sudo` policy allows it | |
 
 ### Models ([13](13-model-bom.md))
 
