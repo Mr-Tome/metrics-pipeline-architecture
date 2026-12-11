@@ -28,8 +28,16 @@ for ref in "docker.io/${lp}" "${BUSYBOX_IMAGE}"; do
     [[ -s "${tarball}" ]] || skopeo copy --override-os linux --override-arch "${ARCH}" \
         "docker://${ref}" "docker-archive:${tarball}:${ref#docker.io/}"
 done
-# The upstream manifest pins busybox by bare name; point it at the exact version we ship.
-sed -i "s#image: busybox\b.*#image: ${BUSYBOX_IMAGE#docker.io/library/}#" "${out}/local-path-storage.yaml"
+# The upstream manifest names busybox with no tag, which means "latest". v0.0.37 writes
+# docker.io/library/busybox, older versions a bare busybox. Point it at the exact version we ship,
+# and stop if the manifest changes so the rewrite no longer matches.
+sed -i -E "s#image: *\"?(docker\.io/)?(library/)?busybox([:@][^\" ]*)?\"?\$#image: ${BUSYBOX_IMAGE}#" \
+    "${out}/local-path-storage.yaml"
+grep -q "image: ${BUSYBOX_IMAGE}\$" "${out}/local-path-storage.yaml" \
+    || die "local-path-storage.yaml: busybox image not rewritten to ${BUSYBOX_IMAGE}"
+if grep -E 'image: *"?(docker\.io/)?(library/)?busybox' "${out}/local-path-storage.yaml" | grep -vq "${BUSYBOX_IMAGE}\$"; then
+    die "local-path-storage.yaml: a busybox image other than ${BUSYBOX_IMAGE} is left"
+fi
 
 manifest rke2 "${RKE2_VERSION} from ${base}"
 manifest local-path "local-path-provisioner ${LOCAL_PATH_VERSION}, ${BUSYBOX_IMAGE}"
