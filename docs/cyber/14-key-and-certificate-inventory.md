@@ -1,7 +1,8 @@
 # 14. Key and certificate inventory (initial, for Cyber Security)
 
 **Track:** Cyber Security ([package index and decision register](README.md)).
-**Status:** Draft, 2026-11-14. Phase 1 (SI through the chat page only; analysts get no API keys). Taken from the delivery and install scripts as they are
+**Status:** Draft, 2026-11-14. Changed 2026-12-11: KC8 can now be copied to a named account (S30); not yet
+reviewed. Phase 1 (SI through the chat page only; analysts get no API keys). Taken from the delivery and install scripts as they are
 today; "to confirm" marks what only the sandbox can prove.
 
 ## What this is
@@ -31,7 +32,7 @@ and read the data**.
 | KC5 | Gateway master key | **Critical** | `deploy.sh apps` (random) | Kubernetes secret `litellm-masterkey` | Never (today) |
 | KC6 | Chat page's gateway key | Moderate | `deploy.sh gateway-key` | Kubernetes secret `open-webui-gateway-key` | Never (today) |
 | KC7 | User API keys, one per analyst (later phase only; none in phase 1) | Moderate to High | `deploy.sh user-key <name>` | Analyst machines; gateway database (hashed) | Never (today) |
-| KC8 | Cluster admin credentials | **Critical** | RKE2, at install | `/etc/rancher/rke2/rke2.yaml` on svc01-03 | 1 year (RKE2 client certificate) |
+| KC8 | Cluster admin credentials | **Critical** | RKE2, at install | `/etc/rancher/rke2/rke2.yaml` on svc01-03; a copy in `~/.kube/config` of each account given `admin-access` | 1 year (RKE2 client certificate) |
 | KC9 | RKE2 join token | **Critical** | RKE2, at `server-init` | svc01; copied to each joining node | Never, until rotated |
 | KC10 | Kubernetes internal certificates and the secrets encryption key | **Critical** | RKE2, at install | `/var/lib/rancher/rke2/server/` on svc01-03 | Certificates 1 year, renewed by RKE2; key never |
 | KC11 | Zarf registry and agent credentials | **Critical** | `zarf init` (random) | Kubernetes secret `zarf-state` | Never |
@@ -162,9 +163,10 @@ analyst tools (Jupyter, VS Code, MATLAB) are added.
 | What it protects | Full control of Kubernetes: every workload, every secret on this list, every volume |
 | If leaked | The holder controls everything, including turning off logging |
 | Created by | RKE2 at install (`/etc/rancher/rke2/rke2.yaml`, readable by root only) |
-| Who can reach it | Root on svc01, svc02, svc03. **That list of people is the real admin list for the whole system.** |
-| Expires | The client certificate inside it lasts 1 year and RKE2 renews it |
-| How it is changed | Remove a person's root access. Proposed later: personal admin accounts through single sign-on instead of one shared file. |
+| Copies | `sudo deploy.sh admin-access <account>` copies it to that account's `~/.kube/config` (mode 600), so the cluster steps run without a root shell (built 2026-12-11, not yet rehearsed). Each copy is the same full cluster admin. Whether the lab makes copies is S30. |
+| Who can reach it | Root on svc01, svc02, svc03, and each account given a copy. **That list of people is the real admin list for the whole system.** |
+| Expires | The client certificate inside it lasts 1 year and RKE2 renews it. A copy is not renewed: run `admin-access` again after renewal. |
+| How it is changed | Remove a person's root access, and delete their copy (`sudo deploy.sh admin-access --remove <account>`). Deleting the file does not revoke the certificate: a copy taken elsewhere works until it expires. Cutting that off sooner means rotating the cluster's client certificates (to be tried in the sandbox). Proposed later: personal admin accounts through single sign-on instead of one shared file. |
 
 ### KC9. RKE2 join token
 
@@ -229,7 +231,8 @@ read every user's chats. Whether that is acceptable is a data question for Cyber
 |---|---|
 | S10 | Signing tool (GPG or cosign), who holds KC1 and the backup, whether a hardware token is required, how KC2 reaches the lab |
 | S23 | How user keys are handed to users. Key lifetimes: user keys (proposed 90 days), master key (proposed 6 months), TLS certificates (lab CA policy). |
-| S24 | Who may hold cluster admin (KC8), that is, root on svc01-03 |
+| S24 | Who may hold cluster admin (KC8), that is, root on svc01-03 or a copy of the file |
+| S30 | Which account runs each install step: root for all of them, or `sudo` for host steps and a named account holding a copy of KC8 for cluster steps |
 | S25 | Whether data on the server disks must be encrypted at rest (chat history, uploads, databases, models) |
 
 ## What we will add to the scripts

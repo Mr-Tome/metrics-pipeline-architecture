@@ -2,7 +2,7 @@
 # Builds the staging add-on: the stand-in model's weights and a small Zarf package with the CPU stand-ins
 # (addon/). Run it after the main pull, inside the build container:
 #
-#   sudo SI_ROOT=/srv/si ../build-in-container.sh staging/build-addon.sh
+#   SI_ROOT=/srv/si ../build-in-container.sh staging/build-addon.sh      (from your own account, without sudo)
 #
 # Output: SI_ROOT/staging-addon/ (models/ and package/). It is never sealed into the lab bundle.
 source "$(dirname "$0")/../lib.sh"
