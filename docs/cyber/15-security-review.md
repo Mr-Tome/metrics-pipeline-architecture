@@ -1,7 +1,8 @@
 # 15. Security review of the phase 1 plan (our own, before meeting the ISSM)
 
 **Track:** Cyber Security ([package index and decision register](README.md)).
-**Status:** Draft, 2026-11-14. A review of the plan **as it is today**: the delivery and install scripts, the chart
+**Status:** Draft, 2026-11-14. Changed 2026-12-11: R34 added and R13 updated (install accounts); not yet
+reviewed. A review of the plan **as it is today**: the delivery and install scripts, the chart
 settings, and documents 12 to 14. It is our own check, written so that we walk into the ISSM meeting knowing our
 weak spots, with a fix or a proposal for each.
 
@@ -29,7 +30,7 @@ section 7). They are repeated here so that every security issue is in one list. 
 1. **Fix the cheap script findings now** (each is a few lines, then a sandbox run): R5, R7, R12, R16, R18, R23.
    R19 is already closed for phase 1: there is no API address. That turns them from findings into "done" in the meeting.
 2. **Bring a proposal for each decision** we need from them: signing key custody (S10), how keys are handed out
-   and how long they last (S23), who may be cluster admin (S24), disk encryption (S25), log content and retention
+   and how long they last (S23), who may be cluster admin (S24), which account runs each install step (S30), disk encryption (S25), log content and retention
    (W10), and the USA-only model rule's scope (S22).
 3. **Bring dates** for the "before users" work: network policies (R9), sign-in hardening (R17), backups (R26),
    monitoring (R27).
@@ -62,8 +63,9 @@ section 7). They are repeated here so that every security issue is in one list. 
 | R10 | No CIS hardening profile and no pod security enforcement (W11) | A compromised container can do more on its node than it needs to | RKE2 `profile: cis`, with the GPU Operator and storage namespaces exempted. Rehearse in the sandbox. | Medium | ISSM | CM-6 |
 | R11 | New. We set no Kubernetes audit policy. What RKE2 records by default has not been checked. | Changes to the cluster (new pods, secrets read) may leave no record | Set an audit policy that records secret reads, changes, and `exec` into pods. Send those logs where admins can't edit them. | Medium | Before users | AU-2, AU-12 |
 | R12 | New. `deploy.sh server-init` prints the join token to the terminal. There is no rotation step. | The token stays in scrollback or session logs. A machine with it can join the cluster (KC9). | Stop printing it. Point the admin to the root-only file. Run `rke2 token rotate` after all nodes join. | Medium | Before transfer | IA-5 |
-| R13 | New. Root on svc01-03 equals control of everything: all secrets, the Zarf registry, all data ([14](14-key-and-certificate-inventory.md), KC8, KC11). Who has it is not defined (S24). | One person with root can push an image, read every chat, and change logs | Name the admins (S24). Rotate Zarf credentials after install. Later: personal admin accounts through single sign-on. | Medium | ISSM | AC-6, AC-2 |
+| R13 | New. Root on svc01-03, or an account holding a copy of the cluster admin file (R34), equals control of everything: all secrets, the Zarf registry, all data ([14](14-key-and-certificate-inventory.md), KC8, KC11). Who has it is not defined (S24). | One person with root can push an image, read every chat, and change logs | Name the admins (S24). Rotate Zarf credentials after install. Later: personal admin accounts through single sign-on. | Medium | ISSM | AC-6, AC-2 |
 | R14 | New. Traffic inside the cluster is not encrypted (chat page to gateway to model, plain HTTP) | Someone with access to a node or the pod network could read prompts in transit | R9 limits who can reach it. If the ISSM requires encryption inside the cluster, add a service mesh later (Big Bang has one). | Low | ISSM | SC-8 |
+| R34 | New. Every install step needed root, including the ones that only talk to Kubernetes. The first staging run needed a root shell for nearly every step, and the runbook copied files between VMs over root SSH. | Long root sessions make host mistakes and misuse easier. Commands typed in a shared root shell can't be tied to a person. | Built 2026-12-11, not yet rehearsed: host steps run through `sudo`, one command at a time, and refuse to run without it. Cluster steps run from a named account that `deploy.sh admin-access` gives a copy of KC8. The build runs in rootless podman. The copy is still full cluster admin, so this limits `sudo`, not that account's power in the cluster. Cyber picks the option (S30). | Medium | ISSM | AC-6, AU-3 |
 | R15 | New. Nothing tracks certificate expiry (TLS, Kubernetes, signing key) | An expiry takes the service down, and renewing in an air gap is slow | Key calendar ([14](14-key-and-certificate-inventory.md)), and a check in `deploy.sh status` that warns 60 days out | Low | Before users | SC-17 |
 
 ### D. SI services
@@ -109,6 +111,6 @@ section 7). They are repeated here so that every security issue is in one list. 
 | Severity | Count | Of which new |
 |---|---|---|
 | High | 9 | 6 |
-| Medium | 19 | 11 |
+| Medium | 20 | 12 |
 | Low | 5 | 4 |
-| **Total** | **33** | **21** |
+| **Total** | **34** | **22** |

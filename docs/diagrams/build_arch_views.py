@@ -53,7 +53,7 @@ SHORT = {
     "R22": "Outbound not proven", "R23": "Spoofable address", "R24": "Admins read chats",
     "R25": "Audit log gaps", "R26": "No backups", "R27": "No monitoring", "R28": "Keys in files (later)",
     "R29": "USA-only: lineage", "R30": "Model code files", "R31": "No incident steps",
-    "R32": "Docs into the lab?", "R33": "SBOM format",
+    "R32": "Docs into the lab?", "R33": "SBOM format", "R34": "Root for every step",
 }
 WHEN_SLUG = {"ISSM": "issm", "Before transfer": "transfer", "Before users": "users", "Later": "later"}
 
@@ -150,7 +150,7 @@ ks.append(node("bundle", 252, 126, 152, 58, "Release bundle", "Signed checksum l
 ks.append(node("verify", 442, 126, 194, 58, "verify.sh", "Refuses a bad signature", ""))
 ks.append(node("KC2", 442, 214, 194, 58, "Signing public key", "KC2: what our signature looks like", dmg_slug(K("KC2"))))
 ks.append(node("KC3", 442, 330, 194, 58, "Lab CA", "KC3: held by the lab PKI team", dmg_slug(K("KC3")), dash="6 4"))
-ks.append(node("KC8", 690, 156, 234, 58, "Cluster admin", "KC8: root, can read every secret", dmg_slug(K("KC8"))))
+ks.append(node("KC8", 690, 156, 234, 58, "Cluster admin", "KC8: root or a named copy", dmg_slug(K("KC8"))))
 ks.append(node("KC9", 690, 238, 234, 58, "Join token", "KC9: lets a machine join", dmg_slug(K("KC9"))))
 ks.append(node("KC10", 690, 320, 234, 58, "Cluster certificates", "KC10: and the secrets key", dmg_slug(K("KC10"))))
 ks.append(node("KC11", 690, 402, 234, 58, "Image registry login", "KC11: decides what images run", dmg_slug(K("KC11"))))
@@ -383,7 +383,8 @@ sv.append(inode("u_tools", 44, 222, 182, "Analyst tools", "Later phase: no acces
 sv.append(inode("adm", 44, 346, 182, "Admin commands", "verify.sh, deploy.sh, kubectl", "door sw", [
     ["What it is", "The one machine where the cluster is managed. The cluster admin file (KC8) lives here."],
     ["Control", "Checks every bundle before install (verify.sh), installs it (deploy.sh), and creates the chat page's gateway key. No admin work is done from an analyst desk."],
-    ["Open items", "Who may be cluster admin (S24). The join token is printed on screen today (R12)."]]))
+    ["Control", "Host steps in deploy.sh need sudo, one command at a time. Cluster steps run without sudo, from a named account given a copy of KC8 with deploy.sh admin-access (built, not yet rehearsed)."],
+    ["Open items", "Who may be cluster admin (S24). Which account runs each install step (S30). The join token is printed on screen today (R12)."]]))
 sv.append(inode("bundle", 44, 430, 182, "Signed bundle", "The only way software arrives", "sw", [
     ["What it is", "One transfer drive with everything phase 1 needs: Kubernetes, images, models, the NVIDIA driver, and the scripts."],
     ["Control", "The list of every file's checksum is signed. verify.sh refuses the bundle if the signature, a checksum, or a file type is wrong."],
@@ -593,7 +594,7 @@ cv.append(label(30, 600, "Dashed boxes are assumed to exist."))
 cv.append(dnode("con", 480, 150, 180, "Rack console (con01)", "svc01's screen and admin work", "mgmt", [
     ["What it is", "The StarTech rack console, cabled to svc01. It is svc01's screen and keyboard."],
     ["Used for", "First switch setup, approved software setup, and RKE2 cluster admin (kubectl). In the current plan, all admin work is done here."],
-    ["Question", "Who may be a cluster admin?"]]))
+    ["Question", "Who may be a cluster admin (S24), and which account runs each install step (S30)?"]]))
 cv.append(flow("M660,175 H694", marker="ca"))
 cv.append(dnode("sw01", 480, 454, 180, "sw01 data switch", "Nexus N93180YC-FX3", "path", [
     ["What it is", "Our rack's data switch. It has 2 x 100G uplinks to the lab's C9500X, bonded (LACP). Inside the rack, each server has 2 x 25G data links to it, also bonded."],

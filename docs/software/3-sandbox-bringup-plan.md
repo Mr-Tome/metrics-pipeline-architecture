@@ -2,6 +2,8 @@
 
 **Track:** Software (building, moving, and installing the SI service). Security decisions are in the [Cyber Security package](../cyber/README.md).
 
+**Status:** Changed 2026-12-11: section 3 marks which install steps need `sudo`. Not yet reviewed.
+
 **Goal:** when the SI workbench and its delivery pipeline are started in an offline sandbox, they come up and
 *work*, not just show pods running. Then, list the weak spots, gaps, and shortcuts that must be dealt with
 before the bundle crosses into the lab.
@@ -96,12 +98,14 @@ never sealed into the lab bundle:
 
 ## 3. Deploy (exactly as the lab will)
 
-From the read-only bundle disk, as root on the node VM:
+From the read-only bundle disk, on the node VM, from your own account. Lines with `sudo` are host steps; the
+rest run without `sudo` after `admin-access` (see [Software delivery](2-software-delivery.md), section 4):
 
 ```bash
 COSIGN_PUB=cosign.pub ./intake/verify.sh /mnt/bundle    # must print PASS; unsigned bundles are refused
-./intake/deploy.sh server-init
-./intake/deploy.sh models
+sudo ./intake/deploy.sh server-init
+sudo ./intake/deploy.sh admin-access "$(id -un)"
+sudo ./intake/deploy.sh models
 ./intake/deploy.sh platform
 ./intake/deploy.sh apps --chat-host chat.sandbox.lab \
     --tls-cert si.crt --tls-key si.key --rehearsal
