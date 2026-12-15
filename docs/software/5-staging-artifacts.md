@@ -36,7 +36,7 @@ are waiting on or an update to send for the ISSM list.
 | Models | tiktoken vocabularies (o200k_base, cl100k_base) | fixed files, SHA-256 checked | Lab bundle | M4 | Same |
 | OS packages | For every node: container-selinux, rke2-selinux, rsync, openssl, python3, gnupg2, iperf3, ipmitool, and every package they depend on | Rocky 9.9 repos, EPEL 9, Rancher, NVIDIA | Lab bundle | OS2 to OS5 | **Differs:** the ISSM list says these come from a lab mirror; with no mirror the bundle carries them, with many more dependencies |
 | OS packages | For gpu01 only: gcc, make, kernel-devel, kernel-headers, elfutils-libelf-devel, dkms, datacenter-gpu-manager, and every package they depend on | Rocky 9.9 repos, EPEL 9, Rancher, NVIDIA | Lab bundle | OS2 to OS5 | **Differs:** the ISSM list says these come from a lab mirror; with no mirror the bundle carries them, with many more dependencies |
-| Later phase | Analyst tools: Python wheels and the Continue extension | Python 3.9 3.10 3.11 3.12 3.13 3.14 3.15; Continue 2.1.0 | Later phase (left out) | C1 to C5 | Only with WITH_CLIENTS=1. Staging leaves them out. |
+| Later phase | Analyst tools: Python wheels and the Continue extension | Python 3.9 3.10 3.11 3.12 3.13 3.14 3.15; Continue 2.0.0 | Later phase (left out) | C1 to C5 | Only with WITH_CLIENTS=1. Staging leaves them out. |
 | Build tools | Build container base image | rockylinux/rockylinux:9.9 | Build side only |  | Not on the ISSM list (not delivered) |
 | Build tools | Helm | v4.3.2 | Build side only |  | Not on the ISSM list (not delivered) |
 | Build tools | Hugging Face CLI (huggingface_hub) | 2.4.0 | Build side only |  | Not on the ISSM list (not delivered) |

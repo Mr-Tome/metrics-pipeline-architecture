@@ -170,7 +170,7 @@ out (`pull-all.sh` includes them only with `WITH_CLIENTS=1`). Listed so Cyber ca
 | C2 | langchain-openai, langchain, langchain-core | 0.3.35, 0.3.30, 0.3.86 | PyPI | MIT |
 | C3 | openai (Python client) | 2.48.0 | PyPI | Apache-2.0 |
 | C4 | All dependency wheels of C1 to C3 | as resolved | PyPI | Mixed open source |
-| C5 | Continue VS Code extension (Linux and Windows VSIX) | 2.1.0 | open-vsx.org | Apache-2.0 |
+| C5 | Continue VS Code extension (Linux and Windows VSIX) | 2.0.0 | open-vsx.org | Apache-2.0 |
 | C6 | MATLAB | existing install | MathWorks | existing license; nothing added |
 | C7 | labmetrics, our analyst library (not written yet) | commit in `SOURCE_COMMIT` | this repository | program-owned |
 | C8 | Microsoft Excel (candidate) | existing install | Microsoft | existing license; labmetrics adds a Power Query function or VBA module |
