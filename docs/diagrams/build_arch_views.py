@@ -277,7 +277,7 @@ PH = [
  dict(key="p2", name="Phase 2", title="Analyst tools", color="wb",
       info=[["Goal", "Analysts call SI from their own tools."], ["Analysts can", "Use SI from Jupyter, VS Code, MATLAB, and Python scripts."], ["Needs first", "Phase 1."], ["Done when", "Each analyst has a personal key and the tools work from lab PCs."], ["Status", "The scripts can already do this. It stays off until approved."]],
       get=("SI in Jupyter, VS Code, MATLAB", "Personal key per analyst"),
-      issm=[("Open an API address", "Lets analyst tools reach the gateway from desks.", "15: R19"), ("Tools on analyst PCs", "Python packages and a VS Code extension on lab PCs.", "15: R4"), ("Handing out personal keys", "How keys reach analysts and how long they last.", "S23"), ("Keys kept in files", "Guidance so keys stay out of shared notebooks.", "15: R28")],
+      issm=[("Open an API address", "Lets analyst tools reach the gateway from desks.", "S28"), ("Tools on analyst PCs", "Python packages and a VS Code extension on lab PCs.", "S29"), ("Handing out personal keys", "How keys reach analysts and how long they last.", "S23"), ("Keys kept in files", "Guidance so keys stay out of shared notebooks.", "15: R28")],
       sw=[("Jupyter AI + libraries", "Python packages for Jupyter.", "16: C1, C2, C4"), ("Continue for VS Code", "VS Code extension.", "16: C5"), ("OpenAI Python client", "For scripts.", "16: C3"), ("MATLAB (already there)", "Calls the gateway with webwrite. Nothing added.", "16: C6")],
       hw=[("No new hardware", "", "")]),
  dict(key="p3", name="Phase 3", title="Platform services", color="k8",
