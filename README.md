@@ -24,6 +24,9 @@ have already been sent or submitted are kept separately as records.
 
 A track that depends on another links to it instead of repeating it.
 
+Bringing a new feature into the lab crosses all three tracks. The steps are in
+[Bringing a new feature into the lab](docs/feature-onboarding.md).
+
 **Where things stand (2026-11-21):** both quote requests are submitted, the facility requirements are sent to
 the lab, and the first ISSM email went out with the phase 1 software list. Training for installers:
 [Rack 1 install sim](training/rack1-install-sim.html), then [SI bring-up sim](training/si-bringup-sim.html).
@@ -41,6 +44,7 @@ The cyber documents keep their numbers because the ISSM already has files that u
 | 15 | [Security review](docs/cyber/15-security-review.md) | Our own review of the plan before the ISSM meeting: 34 findings with fixes, and what to bring to the meeting | Draft, 2026-11-13 |
 | 16 | [Phased software list](docs/cyber/16-phased-sbom.md) ([CSV](docs/cyber/16-phased-sbom.csv)) | Everything by phase, with download links, for the ISSM | Phase 1 sent to the ISSM; later phases draft |
 | 17 | [First email to the ISSM](docs/cyber/17-issm-intro-email.md) | Introduction, quick questions, then detailed questions | Sent with the phase 1 list |
+| 18 | [Analyst tools email](docs/cyber/18-analyst-tools-email.md) | Phase 2 overview for the ISSM and the CCB, with the deployment view and the software list | Draft |
 
 ## Diagrams
 
