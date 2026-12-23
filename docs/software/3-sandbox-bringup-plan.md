@@ -2,7 +2,7 @@
 
 **Track:** Software (building, moving, and installing the SI service). Security decisions are in the [Cyber Security package](../cyber/README.md).
 
-**Status:** Changed 2026-12-11: section 3 marks which install steps need `sudo`. Not yet reviewed.
+**Status:** Changed 2026-12-11: section 3 marks which install steps need `sudo`. Changed 2026-12-18: client VMs and C12 match the analysts' tools, Spyder check C14b added; review applied, then C14b rewritten for the console-only proposal, not yet reviewed.
 
 **Goal:** when the SI workbench and its delivery pipeline are started in an offline sandbox, they come up and
 *work*, not just show pods running. Then, list the weak spots, gaps, and shortcuts that must be dealt with
@@ -73,7 +73,7 @@ VMs from a script (kickstart or cloud-init) for every release so nothing carries
 |---|---|---|
 | Node VM | Same OS, version, **and hardening** as the lab ([security decisions](../cyber/README.md) L1). If the lab uses STIG: SELinux enforcing, FIPS mode, fapolicyd, `noexec` on `/tmp`. 12 vCPU, 48 GB RAM, 400 GB disk. | A plain OS install hides the failures that a STIG'd host causes (SELinux policy for RKE2, binaries blocked by fapolicyd). More CPU and RAM than the prototype plan because the stand-in model runs on CPU. |
 | Bundle disk | Attached **read-only** | Proves nothing in the install writes into the bundle |
-| Client VMs | One Windows and one Linux, each with the lab's standard browser. No internet. (Python 3.9 and 3.13, VS Code, and MATLAB only when testing the later analyst tools.) | Analysts are mostly on Windows (L3). This tests the chat page as analysts see it. |
+| Client VMs | One Windows and one Linux, each with the lab's standard browser. No internet. (Anaconda with Python 3.14.8, Notebook 7.5.7, Spyder 6.1.5, VS Code 1.138.0, and MATLAB R2026b only when testing the later analyst tools, to match the analysts' answer of 2026-12-17.) | Analysts are mostly on Windows (L3). This tests the chat page as analysts see it. |
 | Network | Host-only network (example `10.99.0.0/24`), no NAT. The host is `10.99.0.1` and is the default route, but it does not forward traffic. | RKE2 gets its default route, and nothing reaches the internet |
 | DNS | dnsmasq on the host, or `/etc/hosts` on every VM: `chat.sandbox.lab` points to the node (plus `api.sandbox.lab` when testing the later analyst tools) | Same name-based setup as the lab |
 | Certificates | A sandbox CA, imported into the client VMs' trust stores, issues one certificate for both names (commands below) | Rehearses the lab CA steps on the clients, which a self-signed certificate skips |
@@ -148,9 +148,10 @@ must pass before the bundle goes on the transfer drive.
 | C11 | Chat page | HTTPS opens with no certificate warning; create the admin; ask a question; answer streams. Restart the pod; history is still there. |
 | C11b | Document upload | Attach a 100-page PDF and a 5 MB log; time the indexing. Ask about a fact on one page only; the answer cites it. Switch the file to "Using Entire Document" and ask for a summary. Admin Panel, Settings, Documents shows engine `openai`, model `arctic-embed`, and a non-empty key (W23). Upload a scanned (image-only) 20-page PDF: its text is found, and record how long it takes. |
 | | **Later phase: analyst tools** (only with `--api-host` and `WITH_CLIENTS=1`) | |
-| C12 | Jupyter AI | `pip install --no-index --find-links wheels-<os>` on Python 3.9 **and** 3.13; configure per [Software delivery](2-software-delivery.md); one chat turn |
+| C12 | Jupyter AI | `pip install --no-index --find-links wheels-<os>` on Python 3.14.8 (Anaconda, into `si-env`); configure per [Software delivery](2-software-delivery.md); one chat turn in the Notebook 7.5.7 sidebar |
 | C13 | VS Code | Install the Continue VSIX offline; configure; one chat turn. Telemetry is off in the config. |
 | C14 | MATLAB | The [Software delivery](2-software-delivery.md) `webwrite` example. If no license is free, run the same request in PowerShell `Invoke-RestMethod`. |
+| C14b | Spyder | On Spyder 6.1.5 from Anaconda, with `si-env` as the console interpreter: one `%%ai` turn in the console. Only if S31 allows the chat pane: install it per [Software delivery](2-software-delivery.md), one chat turn, check that `conda list` shows no changed package, and check which tools the S31 answer turns off. |
 | C15 | Python client | `openai` client with `SSL_CERT_FILE=ca.crt` |
 
 **Resilience and the air gap**

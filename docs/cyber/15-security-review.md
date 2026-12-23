@@ -2,7 +2,7 @@
 
 **Track:** Cyber Security ([package index and decision register](README.md)).
 **Status:** Draft, 2026-11-14. Changed 2026-12-11: R34 added and R13 updated (install accounts); not yet
-reviewed. A review of the plan **as it is today**: the delivery and install scripts, the chart
+reviewed. Changed 2026-12-18: R4 names the package list si-in-tools-packages.txt; not yet reviewed. A review of the plan **as it is today**: the delivery and install scripts, the chart
 settings, and documents 12 to 14. It is our own check, written so that we walk into the ISSM meeting knowing our
 weak spots, with a fix or a proposal for each.
 
@@ -44,7 +44,7 @@ section 7). They are repeated here so that every security issue is in one list. 
 | R1 | New. The build workstation is not defined: which machine, who uses it, how it is patched. It is connected to the internet and produces what the lab trusts. | Malware on that machine could alter files before sealing. The signature would then vouch for the altered files. | A dedicated machine used only for pulls and sealing, patched, with no email or browsing. Two people review the `versions.env` diff and the scan `SUMMARY.txt` before sealing, and both are named in the bundle record. | High | ISSM | SR-3, CM-7 |
 | R2 | New. The signing key's custody is not set (S10). Today it is a file wherever the release owner keeps it. | Anyone who copies the file can sign bundles as us ([14](14-key-and-certificate-inventory.md), KC1). | Key on a hardware token with a PIN, one named holder and one named backup, 2-year expiry | High | ISSM | SC-12, SI-7 |
 | R3 | Images are referenced by tag. Digests are recorded after the pull, not pinned before it. Upstream signatures are not checked. (W7) | A tag can be moved upstream to a different image between two pulls | After the first reviewed pull, pin each image by digest. Check upstream signatures where the project publishes them. Iron Bank where it exists (S6). | Medium | Before transfer | SR-4, SI-7 |
-| R4 | New. The analyst Python packages (100 or more per platform) and the VS Code extension are not scanned. Only container images are. | A known-vulnerable package goes onto analysts' Windows machines unnoticed | Phase 1 brings none of these (chat page only; `analyst-tools-clients/` is left out). When the analyst tools are added: scan `analyst-tools-clients/RESOLVED.txt` with Trivy as a requirements list, and review the extension's publisher and version by hand. | Medium | Later | RA-5 |
+| R4 | New. The analyst Python packages (100 or more per platform) and the VS Code extension are not scanned. Only container images are. | A known-vulnerable package goes onto analysts' Windows machines unnoticed | Phase 1 brings none of these (chat page only; `analyst-tools-clients/` is left out). When the analyst tools are added: scan `analyst-tools-clients/si-in-tools-packages.txt` with Trivy as a requirements list, and review the extension's publisher and version by hand. | Medium | Later | RA-5 |
 
 ### B. Transfer and intake (lab side)
 

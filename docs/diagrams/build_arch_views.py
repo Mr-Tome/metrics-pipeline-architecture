@@ -670,17 +670,17 @@ dchat_svg = "\n".join(cv)
 
 # ---------- 3d. Deployment view: analyst tools (phase 2, goes in metrics_architecture.html) ----------
 DASH = '<path d="{}" fill="none" stroke="var(--edge)" stroke-width="1.6" stroke-dasharray="5 4"/>'
-tv = ['<svg id="dtools" viewBox="0 0 1240 732" role="img" aria-label="Deployment view, analyst tools: analysts will access the SI service from their own tools through a second address">', defs("tva", "tvx")]
+tv = ['<svg id="dtools" viewBox="0 0 1240 784" role="img" aria-label="Deployment view, analyst tools: analysts will access the SI service from their own tools through a second address">', defs("tva", "tvx")]
 tv.append(dfilt("path", 16, 396, "Analyst tools path", "Text to the tool, to the model, then text back"))
 tv.append(dfilt("key", 422, 396, "Keys and logging", "Authorization and authentication"))
 tv.append(dfilt("new", 828, 396, "New for Analyst tools", "Everything else is from the Chat feature"))
-tv.append(izone(16, 84, 436, 540, "Lab (existing)", "in", None, "9 6"))
-tv.append(izone(464, 84, 760, 540, "Our rack (3221A, next to ACE 15)", "pf", "pf-f"))
+tv.append(izone(16, 84, 436, 592, "Lab (existing)", "in", None, "9 6"))
+tv.append(izone(464, 84, 760, 592, "Our rack (3221A, next to ACE 15)", "pf", "pf-f"))
 tv.append(izone(680, 124, 530, 396, "Cluster (RKE2)", "k8", "k8-f"))
 tv.append(izone(694, 156, 250, 352, "svc01-03", "k8", None, "6 4"))
 tv.append(izone(958, 156, 240, 352, "gpu01", "si", "si-f"))
-tv.append(izone(24, 118, 420, 232, "Analyst workstations", "wb", "wb-f"))
-tv.append(izone(32, 148, 404, 194, "Each tool connects through the labmetrics library", "wb", None, "6 4"))
+tv.append(izone(24, 118, 420, 284, "Analyst workstations", "wb", "wb-f"))
+tv.append(izone(32, 148, 404, 246, "Each tool connects through the labmetrics library", "wb", None, "6 4"))
 # analyst side: every connector is part of labmetrics, the same library that loads lab data later (Dataflow view)
 LM = ["labmetrics library", "labmetrics is a first-party library that we deliver. The same library will load data in the full metrics pipeline (see the Dataflow view). For analysts, it connects their tools to SI: it reads the configured address, then makes the API call."]
 tv.append(dnode("t_py", 40, 182, 192, "Python", "labmetrics, using openai", "path new", [
@@ -702,46 +702,51 @@ tv.append(dnode("t_ps", 240, 234, 188, "PowerShell (candidate)", "Invoke-RestMet
     ["Status", "Candidate. Will add if analysts ask for it."],
     ["Question", "Windows can be set to run only PowerShell scripts signed by a trusted publisher. Does the lab do this, and if so, would our module need a lab code-signing certificate?"]], h=46, dash="6 4"))
 tv.append(dnode("t_jup", 40, 286, 192, "Jupyter", "Jupyter AI, connected to SI", "path new", [
-    ["What it is", "Jupyter AI adds an SI chat sidebar to JupyterLab 4, and a %%ai cell command that works in any notebook. It has its own connection code, separate from labmetrics.si."],
+    ["What it is", "Jupyter AI adds an SI chat sidebar to JupyterLab 4 and Notebook 7. It's called by an %%ai cell command. Note: this is not enabled by the labmetrics library."],
     ["labmetrics library", "Jupyter AI is a third-party extension, not our code. labmetrics provides its settings (address, model, key), so analysts don't need custom connectors."],
     ["Setup", "Installed with pip from the bundle's analyst-tools-clients directory, with no internet. Anaconda users install into their own environment, so their existing packages are not replaced."]], h=46))
 tv.append(dnode("t_vsc", 240, 286, 188, "VS Code", "labmetrics, using Continue", "path new", [
     ["What it is", "The Continue extension gives VS Code an SI chat panel for code help."],
     ["labmetrics library", "Continue is a third-party extension. labmetrics provides the settings Continue needs to connect to SI."],
     ["Setup", "Continue is installed from a .vsix file in the bundle's analyst-tools-clients directory. Its telemetry is turned off: it would send usage data to Continue's own servers, which the lab can't reach. Response times come from the gateway's log instead."]], h=46))
-tv.append(flow("M340,350 V366", marker="tva"))
-tv.append(dnode("t_net", 242, 366, 196, "Lab network", "", "path", [
+tv.append(dnode("t_spy", 40, 338, 192, "Spyder", "%%ai in the console", "path new", [
+    ["What it is", "In Spyder's IPython console, the %%ai command from Jupyter is used. Scripts can run in Spyder to call SI and will use the labmetrics library like the Python scripts."],
+    ["labmetrics library", "The %%ai command comes with the Jupyter AI packages. labmetrics will provide its settings (address, model, key)."],
+    ["Setup", "Spyder's console is pointed at the same Python environment as Jupyter, which already has the %%ai command."],
+    ["Spyder Chat pane (WIP)", "spyder-ai-chat is a chat pane plugin for analysts who mainly use Spyder, a Python IDE. In addition to the chat pane, because it's an IDE plugin, it can also be used to suggest code as analysts type. The only model proposed for the SI Chat feature, gpt-oss-120b, is a reasoning model and won't be fast enough for code suggestions. WIP: Identify a suitable model for code suggestions. Note: its built-in tools can install packages, change files, and make web requests. Each analyst has the ability to turn on or off these tools in their own settings."]], h=46, refs="S31 C10"))
+tv.append(flow("M340,402 V418", marker="tva"))
+tv.append(dnode("t_net", 242, 418, 196, "Lab network", "", "path", [
     ["What it is", "This is the Users Workstation connected to the lab's network."]]))
-tv.append(flow("M340,416 V461", marker="tva"))
-tv.append(dnode("t_core", 242, 461, 196, "C9500X-28C8D", "Lab core (3 ports for SI)", "path", [
+tv.append(flow("M340,468 V513", marker="tva"))
+tv.append(dnode("t_core", 242, 513, 196, "C9500X-28C8D", "Lab core (3 ports for SI)", "path", [
     ["What it is", "The lab's core switch. No new ports or uplinks for this phase."]], h=64))
-tv.append(flow("M438,493 H480", marker="tva"))
-tv.append(label(340, 544, "same 2 x 100G links to sw01", "middle"))
-tv.append(dnode("t_pcs", 30, 366, 196, "Software on analyst PCs", "Who accepts install requests?", "ask new", [
-    ["What it is", "The labmetrics library, the Python packages, and the VS Code extension, installed on analysts' own machines."],
-    ["Size", "labmetrics, 100 or more Python packages per platform (mostly what Jupyter AI depends on), and one VS Code extension. Excel and PowerShell would only add labmetrics files."],
+tv.append(flow("M438,545 H480", marker="tva"))
+tv.append(label(340, 596, "same 2 x 100G links to sw01", "middle"))
+tv.append(dnode("t_pcs", 30, 418, 196, "Software on analyst PCs", "Who accepts install requests?", "ask new", [
+    ["What it is", "The following will be installed on the analyst's machine: the labmetrics library, the Python packages, and the VS Code extension."],
+    ["Size", "labmetrics library, the Jupyter AI Python packages (per platform), and the VS Code extension."],
     ["Question", "Who is the POC that we send these requests to?"]], dash="6 4", refs="R4 L6"))
-tv.append(dnode("t_key", 30, 422, 196, "Personal key", "One key per analyst", "key ask new", [
+tv.append(dnode("t_key", 30, 474, 196, "Personal key", "One key per analyst", "key ask new", [
     ["What the key is", "Each analyst gets their own key, created by an admin. labmetrics sends it with every request."],
     ["Where the key is", "In an environment variable that labmetrics is configured to read. The key is never in a notebook or script that gets shared."],
     ["If the key leaks", "An admin revokes the key, and every request that uses it after that is refused. Every request made with the key is in the gateway (LiteLLM) log, which is kept in PostgreSQL."]], dash="6 4", refs="KC7 R28"))
-tv.append(dnode("t_dns", 30, 478, 196, "DNS name", "api.<lab-domain>", "ask new", [
+tv.append(dnode("t_dns", 30, 530, 196, "DNS name", "api.<lab-domain>", "ask new", [
     ["What it is", "The chat feature already has a name. This is a second name, for the analyst tools. It points at the same three service nodes (svc01-03) as the chat name."],
     ["Question", "What should the name be? api.<lab-domain> is a placeholder."]], dash="6 4"))
-tv.append(dnode("t_ca", 30, 534, 196, "Lab CA", "Signs the API certificate", "new", [
+tv.append(dnode("t_ca", 30, 586, 196, "Lab CA", "Signs the API certificate", "new", [
     ["What it is", "The same lab CA as the chat feature. It needs to sign one more certificate, for the API name."]], dash="6 4"))
-tv.append(DASH.format("M128,350 V366"))
-tv.append(label(30, 600, "Dashed boxes are candidates, assumed to exist, or still need discussion."))
+tv.append(DASH.format("M128,402 V418"))
+tv.append(label(30, 652, "Dashed boxes are candidates, assumed to exist, or still need discussion."))
 # rack
 tv.append(dnode("t_clients", 480, 150, 180, "analyst-tools-clients/", "In a signed bundle", "new", [
     ["What it is", "The labmetrics library for each tool, the third-party Python packages (wheels), and the VS Code extension. They are pulled onto a build workstation, transferred to approved media, and given to the lab's POC."],
     ["Status", "Not included on any transfer media until approved."]], refs="R4"))
-tv.append(DASH.format("M480,175 H458 V358 H234 V391 H226"))
+tv.append(DASH.format("M480,175 H458 V410 H234 V443 H226"))
 tv.append(label(470, 236, "transferred to"))
 tv.append(label(470, 252, "analyst PCs"))
-tv.append(dnode("t_sw", 480, 454, 180, "sw01 data switch", "Nexus N93180YC-FX3", "path", [
+tv.append(dnode("t_sw", 480, 506, 180, "sw01 data switch", "Nexus N93180YC-FX3", "path", [
     ["What it is", "See the Chat feature view for details."]]))
-tv.append(flow("M570,454 V213 H706", marker="tva"))
+tv.append(flow("M570,506 V213 H706", marker="tva"))
 # cluster
 tv.append(dnode("t_fd", 706, 188, 226, "Ingress (Traefik)", "chat and api addresses, HTTPS 443", "path new", [
     ["What it is", "The same ingress controller. It needs to answer a second name, api.<lab-domain>, for the tools."],
@@ -765,17 +770,17 @@ tv.append(flow("M950,277 H970", marker="tva"))
 tv.append(flow("M950,277 V341 H970", marker="tva"))
 tv.append(label(972, 400, "4 x RTX PRO 6000"))
 # decisions for the ISSM
-tv.append(label(16, 652, "These need ISSM decisions before the analyst tools feature can be used."))
+tv.append(label(16, 704, "These need ISSM decisions before the analyst tools feature can be used."))
 TQS = [("tq1", "Open the API address", "api.<lab-domain> (general-user LLM path)",
         "May we open a second address to the lab network, with only the model paths (for general users) reachable? The gateway's admin paths stay blocked.", "R19"),
        ("tq2", "Software on analyst PCs", "labmetrics, Python wheels, VS Code extension",
-        "Does each analyst have to make a request for labmetrics, the Python packages, and the VS Code extension? Who installs them?", "R4"),
+        "Does each analyst have to make a request for labmetrics, the Python packages, and the VS Code extension? Who would install them?", "R4"),
        ("tq3", "Keys on workstations", "One personal key per analyst",
         "Is a personal key kept in an environment variable acceptable, or does analyst access need to wait for Keycloak (single sign-on, a later phase)?", "R28 KC7"),
        ("tq4", "Who gets access", "Which analysts, training, and approval?",
         "Which analysts or groups get a key, is training required, and who approves each analyst?", "KC7")]
 for i, (k, ti, su, ask, refs) in enumerate(TQS):
-    tv.append(dnode(k, 16 + i * 304, 664, 296, ti, su, "ask", [["Questions" if ask.count("?") != 1 else "Question", ask]], h=52, sev="high", refs=refs))
+    tv.append(dnode(k, 16 + i * 304, 716, 296, ti, su, "ask", [["Questions" if ask.count("?") != 1 else "Question", ask]], h=52, sev="high", refs=refs))
 tv.append("</svg>")
 dtools_svg = "\n".join(tv)
 

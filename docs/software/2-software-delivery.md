@@ -3,7 +3,8 @@
 **Track:** Software (building, moving, and installing the SI service). Security decisions are in the [Cyber Security package](../cyber/README.md).
 
 **Status:** Changed 2026-12-11: which account runs each install step (section 4), and the build needs no sudo.
-Not yet reviewed.
+Changed 2026-12-18: Spyder setup row, Notebook 7 sidebar, Python 3.10 to 3.14; review applied, then the Spyder
+row rewritten for the console-only proposal (S31), not yet reviewed.
 
 This follows the **Delivery** view in [`program_views.html`](../../program_views.html):
 
@@ -149,10 +150,11 @@ Nothing is installed on their machines, and there is no API address for their ow
 
 ### Later phase: analyst tools (not in phase 1)
 
-Jupyter, VS Code, MATLAB, and Python scripts would reach the gateway API at `https://api.<lab-domain>/v1`
-with a personal key per analyst. The scripts can already do this, but it stays off in phase 1:
+Jupyter, VS Code, Spyder, MATLAB, and Python scripts would reach the gateway API at `https://api.<lab-domain>/v1`
+with a personal key per analyst. The scripts can already do this, but it stays off in phase 1 (SI Chat feature):
 `apps` without `--api-host` exposes no API address, and `pull-all.sh` leaves out `analyst-tools-clients/` unless
-`WITH_CLIENTS=1` is set. Turning it on is a separate decision for the ISSM (the gateway API and per-user keys are
+`WITH_CLIENTS=1` is set. Setting `WITH_CLIENTS=1` is a separate feature, so will require a decision for the ISSM
+(the gateway API and per-user keys are
 listed in the [Cyber Security package](../cyber/README.md)). Each user would get their own key:
 
 ```bash
@@ -161,8 +163,9 @@ listed in the [Cyber Security package](../cyber/README.md)). Each user would get
 
 | Tool | Setup |
 |---|---|
-| Jupyter | `pip install --no-index --find-links analyst-tools-clients/wheels-linux jupyter-ai langchain-openai` (Windows: `wheels-windows`). `analyst-tools-clients/SUPPORT.txt` lists the Python versions covered (3.9 to 3.14 in full; a newer Python may get the OpenAI client only). The chat sidebar needs JupyterLab 4. On anything else (JupyterLab 3, classic Notebook, VS Code notebooks), install `jupyter-ai-magics` instead of `jupyter-ai` and use the `%%ai` magic. In the Jupyter AI settings, choose an OpenAI-compatible provider, base URL `https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. **Anaconda users:** don't install into `base` or a working environment, because pip can replace packages conda installed. From the Anaconda Prompt: `python -m venv --system-site-packages si-env`, activate it (`si-env\Scripts\activate`, or `source si-env/bin/activate` on Linux), then the `pip install` above. Their existing libraries stay visible; ours install only into `si-env`. |
+| Jupyter | `pip install --no-index --find-links analyst-tools-clients/wheels-linux jupyter-ai langchain-openai` (Windows: `wheels-windows`). `analyst-tools-clients/SUPPORT.txt` lists the Python versions covered (3.10 to 3.14 in full; a newer Python may get the OpenAI client only). The chat sidebar needs JupyterLab 4 or Notebook 7.2 or newer (analysts use Notebook 7.5.7; View, Left sidebar, Show Jupyter AI Chat). On anything else (JupyterLab 3, Notebook 6 or older, VS Code notebooks), install `jupyter-ai-magics` instead of `jupyter-ai` and use the `%%ai` magic. In the Jupyter AI settings, choose an OpenAI-compatible provider, base URL `https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. **Anaconda users:** don't install into `base` or a working environment, because pip can replace packages conda installed. From the Anaconda Prompt: `python -m venv --system-site-packages si-env`, activate it (`si-env\Scripts\activate`, or `source si-env/bin/activate` on Linux), then the `pip install` above. Their existing libraries stay visible; ours install only into `si-env`. |
 | VS Code | Extensions, then "Install from VSIX", then `analyst-tools-clients/continue-*.vsix`. Add a model with provider `openai`, `apiBase: https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. Set `allowAnonymousTelemetry: false` in the Continue config. |
+| Spyder | Console (proposed): in Preferences, Python interpreter, pick `si-env`'s Python (from the Jupyter row), then `%load_ext jupyter_ai_magics` and `%%ai`. Nothing else to install. Chat pane (C10), only if the ISSM allows it (S31): from the Anaconda Prompt, in the environment Spyder runs from, `pip install --no-index --no-deps --find-links analyst-tools-clients/spyder spyder-ai-chat`. `--no-deps` matters: the plugin needs only Spyder (6.1 or newer), so pip changes no package conda installed. Restart Spyder, open the AI Chat pane, choose the custom OpenAI-compatible provider, base URL `https://api.<lab-domain>/v1`, model `gpt-oss-120b`, and the user's key. Which tools stay on depends on the S31 answer. Leave inline suggestions off: they need a different model (later). |
 | MATLAB | See below. |
 | Python scripts | `from openai import OpenAI; c = OpenAI(base_url="https://api.<lab-domain>/v1", api_key="sk-...")` |
 

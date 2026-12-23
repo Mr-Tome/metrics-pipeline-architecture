@@ -1,0 +1,4 @@
+# Spyder chat pane (C10). Installed with --no-deps into the environment Spyder runs from: its only
+# dependency is Spyder itself (6.1 or newer), which Anaconda already installed, so pip changes no conda
+# package. Checked against PyPI 2026-12-18.
+spyder-ai-chat==1.1.5

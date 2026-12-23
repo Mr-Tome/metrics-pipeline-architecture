@@ -2,21 +2,18 @@
 
 **Track:** Cyber Security ([package index and decision register](README.md)).
 **Status:** Draft, 2026-12-09. Changed 2026-12-13: first text review applied. Changed 2026-12-14: options added to
-questions 3 and 4. Changed 2026-12-15: (b) proposed for question 3; second text review applied. Not yet reviewed. Not sent.
+questions 3 and 4. Changed 2026-12-15: (b) proposed for question 3; second text review applied. Changed 2026-12-18: Spyder added
+(overview, installs, attachments, question 5) and C3 moved to openai 2.54.0; third text review applied; the Spyder
+bullet and question 5 rewritten after it (console only proposed) and not yet reviewed. Not sent.
 
 Attach:
 
 - the Analyst tools deployment view: `metrics_architecture.html`, Deployment tab, "Analyst tools (Proposed)",
   saved as a PDF or screenshot (the ISSM may not open HTML files)
-- the phased software list, [16-phased-sbom.csv](16-phased-sbom.csv). The phase 2 rows are C1 to C9.
+- The SI-in-analysts-tools rows are C1 to C10 in the updated phased software list, [16-phased-sbom.csv](16-phased-sbom.csv).
 
 Before sending:
 
-- C1 to C5 rechecked against upstream on 2026-12-13. C5 moved from Continue 2.1.0 (a pre-release) to 2.0.0, the
-  latest stable release. C3 stays at openai 2.48.0, the newest release that supports Python 3.9. openai 2.49.0 and
-  later need 3.10. Newer major versions exist for C1 to C3.
-- Check with the analysts whether anyone still needs Python 3.9. If no one does, C3 can move to a newer openai
-  release.
 - decide whether to wait for answers on the phase 1 email ([17](17-issm-intro-email.md)) first
 
 Like doc 17, the email uses no internal IDs. The table at the end maps each question to the decision register.
@@ -33,8 +30,8 @@ one will be the next important feature for the team.
 
 **Feature overview**
 
-With the Chat feature, analysts can only use SI in a browser. The SI in Tools feature lets analysts call SI
-from the tools that are already in use: Python, MATLAB, Jupyter, and VS Code (Excel and PowerShell connectors
+With the Chat feature, analysts are only able to use SI in a browser. The SI in Tools feature lets analysts call SI
+from the tools that are already in use: Python, MATLAB, Jupyter, VS Code, and Spyder (Excel and PowerShell connectors
 may be pursued in the future). A typical usage of SI in Tools is, "An analyst writes a script that sends a test
 log to SI and gets back a summary."
 
@@ -58,13 +55,18 @@ log to SI and gets back a summary."
 - labmetrics and its Python dependencies (found in the attached list). The labmetrics library creates
   generic functions that help call the underlying SI.
 - For Jupyter: the Jupyter AI extension and for VS Code: the Continue extension.
+- For Spyder: In Spyder's console, analysts will be using the same %%ai command as Jupyter, which needs nothing
+  beyond the Jupyter packages. A chat pane plugin for Spyder is also available (see question 5). It can also give
+  code suggestions as the analyst types, but the gpt-oss-120b model is a reasoning model and likely too slow for
+  that. That setting would stay off, and in the future we would evaluate the best model for that use and our
+  hardware.
 - MATLAB, Excel, and PowerShell are already in the lab. MATLAB only needs to make a web request to the new
   address.
 
 **What's attached**
 
 - The deployment view for this feature.
-- The SBOM that has been updated for the SI in Tools feature. The new items are the phase 2 rows (C1 to C9).
+- The SBOM that has been updated for the SI in Tools feature. The new items are the phase 2 rows (C1 to C10).
 
 **Questions**
 
@@ -85,6 +87,19 @@ log to SI and gets back a summary."
 
    We lean toward (c), or (b) if keeping the text that long is a concern. This is the same question as for
    the chat page, and one answer can cover both.
+5. The Spyder chat pane plugin has built-in tools that the model can use: run Python, install packages with pip,
+   run git, write and delete files, search the web, and make web requests to any address the analyst's PC can
+   reach (for example, an internal Confluence or JIRA page). It asks the analyst before a tool that changes
+   something. Each tool can be turned off in the plugin's settings, but the settings belong to the analyst, so an
+   analyst can turn a tool back on. We can't lock them. These are the options we see:
+   a. Allow the tools as they come.
+   b. Our default settings turn off pip, git, file writes, web search, and web requests. Analysts could turn
+      them back on, so this relies on the lab's rules of behavior, not on a technical control.
+   c. Our own copy of the plugin with those tools removed from its code. Analysts couldn't turn them back on,
+      but we would have to redo this for every plugin update.
+   d. No chat pane. Spyder users use the %%ai command in the console, scripts, and the chat page.
+
+   We propose (d) for now, and would bring the chat pane back as a separate change if you prefer (b) or (c).
 
 I'd be glad to walk through this feature in a similar way that we did with the Chat feature, or something different.
 
@@ -102,6 +117,7 @@ Thanks,
 | 2 | S29 (and finding R4) |
 | 3 | S23 (and findings R18, R28) |
 | 4 | S26 |
+| 5 | S31 |
 
 Not asked: L4 (MATLAB web requests) and L6 (how packages reach analysts today) are Lab IT questions in
 [Software open questions](../software/open-questions.md).
